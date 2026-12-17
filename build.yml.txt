@@ -1,0 +1,54 @@
+name: Compilar UltraFPS Client
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - name: Descargar codigo
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Configurar MSBuild
+        uses: microsoft/setup-msbuild@v3
+
+      - name: Compilar .NET Framework 4.8
+        shell: pwsh
+        run: msbuild src/UltraFPSClient.csproj /m /p:Configuration=Release /p:Platform=AnyCPU /verbosity:minimal
+
+      - name: Pruebas locales sin interfaz ni red
+        shell: pwsh
+        run: |
+          $exe = (Resolve-Path 'src/bin/Release/UltraFPSClient.exe').Path
+          $p = Start-Process -FilePath $exe -ArgumentList '--self-test-ci' -WorkingDirectory $PWD.Path -Wait -PassThru
+          if (Test-Path 'build-self-test.txt') { Get-Content 'build-self-test.txt' }
+          if ($p.ExitCode -ne 0) { throw "Pruebas fallidas: $($p.ExitCode)" }
+          if (-not (Test-Path 'build-self-test.txt')) { throw 'No se genero reporte' }
+
+      - name: Preparar archivos para descargar
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path dist -Force | Out-Null
+          Copy-Item src/bin/Release/UltraFPSClient.exe dist/
+          if (Test-Path 'src/bin/Release/UltraFPSClient.exe.config') {
+            Copy-Item src/bin/Release/UltraFPSClient.exe.config dist/
+          }
+          Copy-Item USO.txt dist/
+          Copy-Item build-self-test.txt dist/
+
+      - name: Guardar ejecutable Windows
+        uses: actions/upload-artifact@v6
+        with:
+          name: UltraFPS-Client-Windows
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14

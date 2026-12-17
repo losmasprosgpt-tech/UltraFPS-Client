@@ -1,24 +1,22 @@
-ULTRAFPS CLIENT 2.0 - WINDOWS
-============================
+UltraFPS Client 3.0 | Windows x64
 
-1. Si descargaste el ejecutable de GitHub Actions, extrae el ZIP del
-   artefacto y abre UltraFPSClient.exe.
-   Si descargaste el codigo fuente, abre ABRIR_CLIENTE.cmd para compilar.
-2. Pulsa "1 MOTOR PRISM" e instala Prism Launcher oficial si no lo tienes.
-   https://prismlauncher.org/download/windows/
-   Si no aparece detectado, elige prismlauncher.exe con el boton correspondiente.
-3. Selecciona TURBO FPS y 2048 MB (para tu equipo de unos 8 GB de RAM).
-   Pulsa "2 CREAR MODPACK".
-4. Pulsa "3 IMPORTAR". Completa el asistente de Prism, confirma la
-   importacion, habilita Java automatico e inicia sesion con tu cuenta
-   Microsoft con acceso a Minecraft Java.
-5. Cuando Prism termine, cierralo. Vuelve a UltraFPS, pulsa Actualizar y JUGAR.
-   La primera vez se descargan Java 17 y Minecraft.
-6. Dentro del juego pulsa F3 para comprobar FPS. Iris esta disponible;
-   los shaders se mantienen apagados al aplicar el preset de rendimiento.
+Extrae el ZIP. Abre UltraFPSClient.exe o ABRIR_CLIENTE.cmd si usas el código fuente.
+Elige la versión y pulsa JUGAR. Para una laptop con unos 8 GB prueba
+Turbo FPS y 2048 MB, con shaders apagados. Los FPS dependen del hardware.
 
-Los perfiles y modpack se guardan bajo %LOCALAPPDATA%\UltraFPSClient.
-No se borran mundos de otras instalaciones y no se guardan tokens en
-el repositorio. Si algo falla, abre Ver registro y comparte el error.
-Este cliente usa el motor externo Prism Launcher y no sustituye la
-licencia de Minecraft Java. Los FPS dependen del equipo.
+Si UltraFPS ofrece descargar Prism portable, confirma si deseas usarlo.
+Completa el asistente de Prism, activa Java automático e inicia sesión
+con una cuenta Microsoft con acceso a Minecraft Java. Si la primera vez
+solo se abre el asistente, abre la instancia UltraFPS desde Prism al terminar.
+Para volver a iniciar desde UltraFPS cierra Prism y Minecraft primero.
+
+Texturas — busca un paquete, descárgalo, pulsa JUGAR y actívalo en
+Opciones > Paquetes de recursos.
+Shaders — busca un paquete y usa Descargar y elegir. Pulsa JUGAR.
+Para apagarlo selecciona Sin shaders en la pantalla de juego.
+
+Ajustes — permite cambiar RAM, perfil y motor, consultar el registro o reparar.
+Si no se encuentra Prism, instala https://prismlauncher.org/download/windows/
+y selecciona prismlauncher.exe en Ajustes.
+Cada versión tiene su propia biblioteca e instancia de Minecraft.
+No compartas las credenciales ni la carpeta de datos de Prism.
