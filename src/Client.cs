@@ -97,8 +97,9 @@ namespace JJFOOXClient {
         public static ModSpec[] Specs(GameVersion v){
             var list=new List<ModSpec> {
                 new ModSpec("Fabric API","fabric-api",null,true),
-                new ModSpec("Sodium","sodium",null,false),
-                new ModSpec("Iris","iris",null,false),
+                // Resolve Iris first so a required Sodium version declared by Iris wins.
+                new ModSpec("Iris","iris",null,true),
+                new ModSpec("Sodium","sodium",null,true),
                 new ModSpec("Sodium Extra","sodium-extra",null,false),
                 new ModSpec("Lithium","lithium",null,false),
                 new ModSpec("FerriteCore","ferrite-core",null,false),
@@ -189,7 +190,6 @@ namespace JJFOOXClient {
                 catch(Exception e){resolver.Chosen=backup;if(m.Required)throw new InvalidOperationException("No se pudo preparar "+m.Name+": "+e.Message,e);omitted.Add(m.Name+": "+e.Message);log("Opcional omitido: "+m.Name);}
             }
             var result=resolver.Chosen.Values.Select(x=>Asset(x,"mods",".jar")).ToList();
-            if(omitted.Any(x=>x.StartsWith("Iris:"))&&shaderFiles!=null)log("Iris no disponible en esta selección.");
             foreach(string slug in new[]{"makeup-ultra-fast-shaders","complementary-reimagined"}){
                 log("Buscando shader "+slug+"...");
                 try{
@@ -256,10 +256,16 @@ namespace JJFOOXClient {
                 new {uid="net.fabricmc.fabric-loader",version=loader}
             }});
         }
+        static bool HasGraphicsStack(IEnumerable<Dictionary<string,object>> files){
+            var ids=new HashSet<string>(files.Where(x=>Catalog.S(x,"path").StartsWith("mods/")).Select(x=>Catalog.S(x,"project")),StringComparer.Ordinal);
+            return ids.Contains("YL57xq9U")&&ids.Contains("AANobbMI");
+        }
+        public static string ShaderFolder(GameVersion v){return Path.Combine(Game(v),"shaderpacks");}
         static bool Validate(GameVersion v,Action<string> log){
             try{
                 if(!HasReceipt(v))return false;var doc=Catalog.Read(Receipt(v));
-                if(Catalog.S(doc,"features")!=Social.Key||Catalog.S(doc,"minecraft")!=v.Mc||Catalog.S(doc,"schema")!="3"||Catalog.Arr(Catalog.Val(doc,"files")).Length<1)return false;
+                if(Catalog.S(doc,"features")!=Social.Key||Catalog.S(doc,"minecraft")!=v.Mc||Catalog.S(doc,"schema")!="4"||Catalog.Arr(Catalog.Val(doc,"files")).Length<1)return false;
+                if(!HasGraphicsStack(Catalog.Arr(Catalog.Val(doc,"files")).Select(Catalog.Obj)))return false;
                 foreach(object a in Catalog.Arr(Catalog.Val(doc,"files"))){var m=Catalog.Obj(a);if(!Valid(Catalog.SafePath(Game(v),Catalog.S(m,"path")),m))return false;}
                 return true;
             }catch(Exception e){log("No se pudo verificar el cliente: "+e.Message);return false;}
@@ -277,6 +283,7 @@ namespace JJFOOXClient {
                     try{
                         var omitted=new List<string>();var shaders=new Dictionary<string,string>();var files=Catalog.Resolve(v,log,omitted,shaders);
                         if(shader!=""&&!shader.EndsWith(".zip",StringComparison.OrdinalIgnoreCase)&&!shaders.ContainsKey(shader))throw new InvalidOperationException("No hay version compatible del shader elegido. Selecciona Sin shaders y reintenta.");
+                        if(!HasGraphicsStack(files))throw new InvalidDataException("Faltan Iris o Sodium oficiales para "+v.Mc+". Prueba otra versión.");
                         string loader=Catalog.Loader(v);
                         int n=0;
                         foreach(var file in files){
@@ -285,7 +292,7 @@ namespace JJFOOXClient {
                         }
                         File.WriteAllText(Path.Combine(stage,"mmc-pack.json"),PackJson(v,loader),Catalog.Utf8);
                         Catalog.Merge(Path.Combine(stage,"instance.cfg"),profile.Instance(v,ram),'=');
-                        File.WriteAllText(Path.Combine(stage,"jjfoox-v3.json"),Catalog.Serialize(new{schema=3,features=Social.Key,minecraft=v.Mc,fabric=loader,files=files,shaders=shaders,omitted=omitted}),Catalog.Utf8);
+                        File.WriteAllText(Path.Combine(stage,"jjfoox-v3.json"),Catalog.Serialize(new{schema=4,features=Social.Key,minecraft=v.Mc,fabric=loader,files=files,shaders=shaders,omitted=omitted}),Catalog.Utf8);
                         if(!Directory.Exists(dest))Directory.Move(stage,dest);
                         else{
                             // Preserve all world saves, settings and user data. Back up old mod folders.
@@ -293,14 +300,18 @@ namespace JJFOOXClient {
                             Directory.CreateDirectory(backup);Directory.CreateDirectory(gd);
                             var swapped=new List<string>();
                             try{
-                                foreach(string folder in new[]{"mods","shaderpacks"}){
-                                    string old=Path.Combine(gd,folder),newDir=Path.Combine(stageGame,folder);
-                                    if(folder=="shaderpacks"&&Directory.Exists(old)){
-                                        foreach(string local in Directory.GetFiles(old,"*.zip")){
-                                            string copy=Path.Combine(newDir,Path.GetFileName(local));
-                                            if(!File.Exists(copy))File.Copy(local,copy);
-                                        }
+                                // Keep user zip files, unpacked shaders and per-pack settings in place.
+                                string packs=Path.Combine(gd,"shaderpacks");Directory.CreateDirectory(packs);
+                                foreach(string pack in Directory.GetFiles(Path.Combine(stageGame,"shaderpacks"),"*.zip")){
+                                    string target=Path.Combine(packs,Path.GetFileName(pack));
+                                    if(File.Exists(target)){
+                                        if(Catalog.Sha(target,false)==Catalog.Sha(pack,false))continue;
+                                        File.Copy(target,Path.Combine(backup,Path.GetFileName(pack)));
                                     }
+                                    File.Copy(pack,target,true);
+                                }
+                                foreach(string folder in new[]{"mods"}){
+                                    string old=Path.Combine(gd,folder),newDir=Path.Combine(stageGame,folder);
                                     if(Directory.Exists(old))Directory.Move(old,Path.Combine(backup,folder));
                                     swapped.Add(folder);
                                     Directory.Move(newDir,old);
@@ -319,7 +330,6 @@ namespace JJFOOXClient {
                     }finally{if(Directory.Exists(stage))Directory.Delete(stage,true);}
                 }else log("Cliente instalado y archivos verificados.");
                 var receipt=Catalog.Read(Receipt(v));
-                if(shader!=""&&Catalog.Arr(Catalog.Val(receipt,"omitted")).Any(x=>Convert.ToString(x).StartsWith("Iris:")))throw new InvalidOperationException("Iris no se pudo instalar para "+v.Mc+". Elige otra versión o juega sin shaders.");
                 var shaderFiles=Catalog.Obj(Catalog.Val(receipt,"shaders"));
                 if(shader.EndsWith(".zip",StringComparison.OrdinalIgnoreCase)&&Path.GetFileName(shader)==shader)shaderFiles[shader]=shader;
                 if(shader!=""&&!shaderFiles.ContainsKey(shader))throw new InvalidOperationException("El shader seleccionado no esta disponible. Elige Sin shaders o repara.");
@@ -337,7 +347,11 @@ namespace JJFOOXClient {
             Catalog.Merge(options,profile.Options(shaderFile!=""),':');
             var iris=new Dictionary<string,string>{{"enableShaders",shaderFile==""?"false":"true"},{"shaderPack",shaderFile}};
             string irisFile=Path.Combine(gd,"config","iris.properties");
-            if(!Social.KeepIris||!File.Exists(irisFile))Catalog.Merge(irisFile,iris,'=');
+            SaveIris(irisFile,iris,Social.KeepIris);
+        }
+        static void SaveIris(string path,Dictionary<string,string> settings,bool keep){
+            if(keep&&File.Exists(path))return;
+            Catalog.Merge(path,settings,'=');
         }
         public static void SelfTest(){
             string temp=Path.Combine(Path.GetTempPath(),"JJFOOX-v3-test-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(temp);
@@ -346,6 +360,16 @@ namespace JJFOOXClient {
                     var doc=Catalog.Parse(PackJson(v,"0.16.14"));var comps=Catalog.Arr(Catalog.Val(doc,"components")).Select(Catalog.Obj).ToList();
                     if(!comps.Any(x=>Catalog.S(x,"uid")=="net.minecraft"&&Catalog.S(x,"version")==v.Mc)||!comps.Any(x=>Catalog.S(x,"uid")=="net.fabricmc.fabric-loader"))throw new Exception("Metadata de instancia incorrecta");
                 }
+                var enabled=Catalog.Specs(GameVersion.All[0]).Where(x=>x.Required).Select(x=>x.Slug).ToList();
+                if(!enabled.Contains("iris")||!enabled.Contains("sodium")||enabled.IndexOf("iris")>enabled.IndexOf("sodium"))throw new Exception("La pila gráfica es obligatoria.");
+                string irisPath=Path.Combine(temp,"iris.properties");
+                string original="enableShaders=true\nshaderPack=Test.zip\n";
+                File.WriteAllText(irisPath,original);
+                var off=new Dictionary<string,string>{{"enableShaders","false"},{"shaderPack",""}};
+                SaveIris(irisPath,off,true);
+                if(File.ReadAllText(irisPath)!=original)throw new Exception("Se sobrescribió la selección de Iris");
+                SaveIris(irisPath,off,false);
+                if(!File.ReadAllText(irisPath).Contains("enableShaders=false"))throw new Exception("No se pudo apagar Iris");
                 string cfg=Path.Combine(temp,"options.txt");File.WriteAllText(cfg,"lang:es_mx\nrenderDistance:12\n");
                 Catalog.Merge(cfg,Profile.All[0].Options(false),':');if(!File.ReadAllText(cfg).Contains("renderDistance:4"))throw new Exception("Preset incorrecto.");
                 string result=Path.Combine(temp,"hash.txt");File.WriteAllText(result,"test",Catalog.Utf8);
@@ -447,7 +471,12 @@ namespace JJFOOXClient {
             string name=Path.GetFileName(Catalog.S(asset,"path"));
             if(name.Contains("\n")||name.Contains("\r"))throw new InvalidDataException();
             Installer.DownloadAsset(asset,Base(v),log);
-            if(Installer.HasReceipt(v)&&!Engine.GameRunning())Sync(v);
+            if(shader){
+                string dir=Installer.ShaderFolder(v);Directory.CreateDirectory(dir);
+                string target=Path.Combine(dir,name);
+                if(File.Exists(target))File.Copy(target,target+".bak",true);
+                File.Copy(Path.Combine(Base(v),Folder(true),name),target,true);
+            }else if(Installer.HasReceipt(v)&&!Engine.GameRunning())Sync(v);
             return name;
         }
         public static void Sync(GameVersion v){
@@ -456,7 +485,7 @@ namespace JJFOOXClient {
                 Directory.CreateDirectory(dest);
                 foreach(string name in Local(v,shader)){
                     string src=Path.Combine(Base(v),folder,name),file=Path.Combine(dest,name);
-                    if(File.Exists(file)&&Catalog.Sha(file,false)==Catalog.Sha(src,false))continue;
+                    if(File.Exists(file)&&(shader||Catalog.Sha(file,false)==Catalog.Sha(src,false)))continue;
                     if(File.Exists(file))File.Copy(file,file+".bak",true);
                     File.Copy(src,file,true);
                 }
@@ -473,7 +502,7 @@ namespace JJFOOXClient {
         }
     }
     static class Social {
-        public static bool Discord=true,Cosmetics=true,Emotes=true,KeepIris=false;
+        public static bool Discord=true,Cosmetics=true,Emotes=true,KeepIris=true;
         public static string Key{get{return (Discord?"D":"-")+(Cosmetics?"C":"-")+(Emotes?"E":"-");}}
     }
     sealed class Vista:Panel {
@@ -514,8 +543,8 @@ namespace JJFOOXClient {
         readonly string[] titles={"Jugar","Texturas","Shaders","Ajustes","Estilo y Discord"};
         readonly string logPath=Path.Combine(Installer.Home,"launcher-v3.log"),prefs=Path.Combine(Installer.Home,"v3-settings.txt");
         GameVersion v=GameVersion.All[0];int profile=0,ram=2048,page=0;bool busy;
-        string shader="";string[] builtins={"","keep","makeup-ultra-fast-shaders","complementary-reimagined"};
-        string[] names={"Sin shaders · Máximo rendimiento","Conservar selección de Iris","MakeUp Ultra Fast","Complementary Reimagined"};
+        string shader="keep";string[] builtins={"keep","","makeup-ultra-fast-shaders","complementary-reimagined"};
+        string[] names={"Elegir en Iris · Conservar mi selección","Apagar shaders al iniciar","MakeUp Ultra Fast","Complementary Reimagined"};
         Label LabelAt(Control p,string text,int x,int y,int w,int h,int size,bool bold){
             var l=new Label{Text=text,Bounds=new Rectangle(x,y,w,h),Font=new Font("Segoe UI",size,bold?FontStyle.Bold:FontStyle.Regular),ForeColor=bold?Color.White:sub,AutoEllipsis=true,UseMnemonic=false};p.Controls.Add(l);return l;
         }
@@ -529,7 +558,7 @@ namespace JJFOOXClient {
         }
         public Launcher(){
             Directory.CreateDirectory(Installer.Home);
-            Text="JJFOOX FPS SUPER PLUS - ClientMC";Font=new Font("Segoe UI",10);BackColor=bg;ForeColor=Color.White;ClientSize=new Size(856,540);
+            Text="JJFOOX FPS SUPER PLUS - ClientMC  |  Iris";Font=new Font("Segoe UI",10);BackColor=bg;ForeColor=Color.White;ClientSize=new Size(856,540);
             StartPosition=FormStartPosition.CenterScreen;FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;
             AutoScaleMode=AutoScaleMode.Dpi;
             string saved=Path.Combine(Installer.Home,"versions.json");
@@ -540,7 +569,7 @@ namespace JJFOOXClient {
                 if(a.Length>=4){v=GameVersion.All.FirstOrDefault(x=>x.Mc==a[0])??v;
                     if(Int32.TryParse(a[1],out n)&&n>=0&&n<3)profile=n;
                     if(Int32.TryParse(a[2],out n)&&new[]{1536,2048,2560,3072}.Contains(n))ram=n;
-                    if(builtins.Contains(a[3])||Extras.Local(v,true).Contains(a[3]))shader=a[3];}
+                    shader="keep";Social.KeepIris=true;}
             }
             LabelAt(this,"JJFOOX",24,22,125,36,15,true).ForeColor=mint;
             for(int i=0;i<5;i++){int n=i;tabs.Add(Btn(this,titles[i],144+139*i,15,135,39,false,()=>ShowPage(n)));}
@@ -595,10 +624,16 @@ namespace JJFOOXClient {
             var version=Choice(0,241,316,GameVersion.All.Select(x=>x.ToString()).ToArray(),Array.IndexOf(GameVersion.All,v));
             var keys=builtins.Concat(Extras.Local(v,true)).ToArray();
             var sh=Choice(340,241,468,names.Concat(Extras.Local(v,true)).ToArray(),Array.IndexOf(keys,shader));
-            version.SelectedIndexChanged+=(s,e)=>{v=GameVersion.All[version.SelectedIndex];if(!builtins.Contains(shader))shader="";Social.KeepIris=shader=="keep";Remember();BeginInvoke(new Action(()=>ShowPage(0)));};
-            sh.SelectedIndexChanged+=(s,e)=>{shader=keys[sh.SelectedIndex];Social.KeepIris=shader=="keep";Remember();status.Text=shader==""?"Shaders desactivados para priorizar FPS.":"Los shaders pueden reducir los FPS.";};
+            version.SelectedIndexChanged+=(s,e)=>{v=GameVersion.All[version.SelectedIndex];shader="keep";Social.KeepIris=shader=="keep";Remember();BeginInvoke(new Action(()=>ShowPage(0)));};
+            sh.SelectedIndexChanged+=(s,e)=>{shader=keys[sh.SelectedIndex];Social.KeepIris=shader=="keep";Remember();status.Text=shader=="keep"?"Iris conservará la selección del juego.":shader==""?"Se desactivarán al iniciar.":"Se aplicará este shader en el próximo inicio.";};
             LabelAt(body,Profile.All[profile].Name+"   ·   "+ram+" MB   ·   Java "+v.Java,0,302,460,34,14,true);
-            LabelAt(body,v.Description,0,344,475,36,10,false);
+            Btn(body,"Abrir carpeta de Iris",0,341,232,40,false,()=>{
+                string dir=Installer.ShaderFolder(v);
+                Directory.CreateDirectory(dir);
+                Process.Start("explorer.exe","\""+dir+"\"");
+                Notice("Copia aquí los ZIP sin extraer. Al jugar, abre Gráficos > Paquetes de shaders.");
+            });
+            LabelAt(body,"Iris + Sodium obligatorios",247,351,242,31,10,false);
             Btn(body,"JUGAR",495,300,313,77,true,()=>Launch(false));
             status.Text=Installer.HasReceipt(v)?"Se comprobarán los archivos antes de jugar.":"La primera vez se descargarán Prism si hace falta, Fabric, mods y shaders compatibles.";
         }
@@ -630,11 +665,11 @@ namespace JJFOOXClient {
             var results=new ListBox{Bounds=new Rectangle(0,104,459,278),BackColor=tile,ForeColor=Color.White,BorderStyle=BorderStyle.None,IntegralHeight=false,HorizontalScrollbar=true,Font=new Font("Segoe UI",11)};body.Controls.Add(results);
             var title=LabelAt(body,"Modrinth",482,104,326,54,14,true);
             var desc=LabelAt(body,"Busca por nombre o deja el campo vacío para ver los más descargados.",482,162,325,121,10,false);
-            var download=Btn(body,isShader?"Descargar y elegir":"Descargar textura",482,304,326,48,true,()=>{
+            var download=Btn(body,isShader?"Descargar para Iris":"Descargar textura",482,304,326,48,true,()=>{
                 Hit hit=results.SelectedItem as Hit;if(hit==null)return;
                 Run(log=>Extras.Fetch(v,isShader,hit,log),o=>{
-                    if(isShader){shader=(string)o;Social.KeepIris=false;Remember();}
-                    Notice(isShader?"Shader elegido. Pulsa Jugar para usarlo.":"Descarga lista. Al jugar, actívala en Opciones > Paquetes de recursos.");
+                    if(isShader){shader="keep";Social.KeepIris=true;Remember();}
+                    Notice(isShader?"Descargado. Elígelo en Gráficos > Paquetes de shaders al jugar.":"Descarga lista. Al jugar, actívala en Opciones > Paquetes de recursos.");
                 });
             });download.Enabled=false;
             results.SelectedIndexChanged+=(s,e)=>{var hit=results.SelectedItem as Hit;download.Enabled=hit!=null;if(hit!=null){title.Text=hit.Title;desc.Text=hit.Details;}};
@@ -643,7 +678,7 @@ namespace JJFOOXClient {
                     Notice(hits.Length+" resultados para "+v.Mc+"   ·   "+Extras.Local(v,isShader).Length+" descargas en tu biblioteca.");});};
             Btn(body,"Buscar",642,48,166,39,false,search);
             query.KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Enter){e.SuppressKeyPress=true;Guard(search);}};
-            Btn(body,"Abrir descargas",482,358,326,32,false,()=>{string d=Path.Combine(Extras.Base(v),Extras.Folder(isShader));Directory.CreateDirectory(d);Process.Start("explorer.exe","\""+d+"\"");});
+            Btn(body,isShader?"Abrir carpeta de Iris":"Abrir descargas",482,358,326,32,false,()=>{string d=isShader?Installer.ShaderFolder(v):Path.Combine(Extras.Base(v),Extras.Folder(false));Directory.CreateDirectory(d);Process.Start("explorer.exe","\""+d+"\"");});
             search();
         }
         void SocialPage(){

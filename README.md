@@ -1,5 +1,11 @@
 # JJFOOX FPS SUPER PLUS - ClientMC
 
+## Actualización de Iris
+
+Selecciona **Elegir en Iris · Conservar mi selección**. Es el valor inicial al abrir el launcher. **Abrir carpeta de Iris** abre shaderpacks de la versión elegida, incluso antes de la primera instalación. Allí puedes copiar ZIP sin extraer. La pestaña Shaders también guarda los paquetes en esa carpeta. Elige el paquete en el menú de shaders de Iris dentro de Gráficos y aplica los cambios. La posición del botón la determina el mod.
+
+La primera ejecución actualiza las instalaciones anteriores y respalda sus mods. Si no hay versiones compatibles de Iris y Sodium, se detiene la preparación. Las pruebas de Actions comprueban además que el selector respete iris.properties.
+
 Launcher independiente con interfaz original en C# y Windows Forms. Usa Prism Launcher para gestionar Java, la cuenta Microsoft y el inicio del juego. Incluye dos catálogos de Modrinth, búsqueda por versión, perfiles gráficos y gestión de módulos de personalización.
 
 ## Actualizar el repositorio de UltraFPS
@@ -14,9 +20,9 @@ En **Actions → Compilar JJFOOX Client**, abre la ejecución del último commit
 
 [Guía de inicio, shaders, Discord y emotes](USO.txt)
 
-El selector consulta el manifiesto de Mojang al abrirse. Filtra lanzamientos estables numéricos desde 1.21.11 y conserva una lista local de respaldo. El juego requiere Fabric API y un cargador estable. La aparición de una versión en el selector no garantiza que Prism, Fabric ni todos los mods la admitan aún.
+El selector consulta el manifiesto de Mojang al abrirse. Filtra lanzamientos estables numéricos desde 1.21.11 y conserva una lista local de respaldo. El juego requiere Fabric API, Iris, Sodium y un cargador estable. La aparición de una versión en el selector no garantiza que Prism, Fabric ni todos los mods la admitan aún.
 
-El cliente intenta instalar Sodium, Sodium Extra, Iris, Lithium, FerriteCore, ModernFix, ImmediatelyFast, Entity Culling, More Culling, Enhanced Block Entities, BadOptimizations, Krypton, Dynamic FPS, FastQuit, Reese’s Sodium Options y Mod Menu. Los componentes opcionales pueden quedar fuera por disponibilidad, problemas de red o conflictos declarados. El aviso de inicio y el registro de instancia indican las omisiones. Cada versión conserva mundos y bibliotecas independientes.
+El cliente intenta añadir Sodium Extra, Lithium, FerriteCore, ModernFix, ImmediatelyFast, Entity Culling, More Culling, Enhanced Block Entities, BadOptimizations, Krypton, Dynamic FPS, FastQuit, Reese’s Sodium Options y Mod Menu. Los componentes opcionales pueden quedar fuera por disponibilidad, problemas de red o conflictos declarados. El aviso de inicio y el registro de instancia indican las omisiones. Cada versión conserva mundos y bibliotecas independientes.
 
 La pestaña Estilo y Discord controla [Phase’s Discord Rich Presence](https://modrinth.com/mod/25psa7hI), [Cosmetica](https://modrinth.com/mod/cosmetica), [Wavey Capes](https://modrinth.com/mod/wavey-capes), [3D Skin Layers](https://modrinth.com/mod/3dskinlayers) y [Emotecraft](https://modrinth.com/mod/emotecraft). El cliente solicita confirmación antes de incluir Discord por primera vez. Si desactivas un módulo pulsa JUGAR para reconstruir el pack antes de abrirlo directamente en Prism. Los servicios externos tienen sus propios ajustes de privacidad.
 
