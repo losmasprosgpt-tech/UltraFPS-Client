@@ -164,9 +164,12 @@ namespace JJFOOXClient {
                 }
             }
         }
-        public static Dictionary<string,object> Latest(string project,string mc,string loader){
+        static IEnumerable<Dictionary<string,object>> Releases(string project,string mc,string loader){
             Id(project);string url=Api+"/project/"+project+"/version?loaders="+Uri.EscapeDataString("[\""+loader+"\"]")+"&game_versions="+Uri.EscapeDataString("[\""+mc+"\"]");
-            var r=Arr(Get(url)).Select(Obj).Where(x=>S(x,"version_type")=="release"&&Has(Val(x,"game_versions"),mc)&&Has(Val(x,"loaders"),loader)).OrderByDescending(x=>S(x,"date_published")).FirstOrDefault();
+            return Arr(Get(url)).Select(Obj).Where(x=>S(x,"version_type")=="release"&&Has(Val(x,"game_versions"),mc)&&Has(Val(x,"loaders"),loader)).OrderByDescending(x=>S(x,"date_published"));
+        }
+        public static Dictionary<string,object> Latest(string project,string mc,string loader){
+            var r=Releases(project,mc,loader).FirstOrDefault();
             if(r==null)throw new InvalidDataException("No hay release "+loader+" "+mc+" de "+project);
             return r;
         }
@@ -180,13 +183,58 @@ namespace JJFOOXClient {
             if(!Regex.IsMatch(hash,"^[a-fA-F0-9]{128}$")||size<=0||size>300L*1024*1024)throw new InvalidDataException("Hash/tamano no valido: "+filename);
             return new Dictionary<string,object>{{"path",folder+"/"+filename},{"sha512",hash},{"url",url},{"size",size},{"project",S(version,"project_id")},{"version",S(version,"id")}};
         }
+        // Fabric's embedded requirements can be stricter than Modrinth's dependency list.
+        static Dictionary<string,object> Manifest(Dictionary<string,object> version,Action<string> log){
+            var item=Asset(version,"mods",".jar");
+            string temp=Path.Combine(Path.GetTempPath(),"JJFOOX-check-"+Guid.NewGuid().ToString("N"));
+            try{
+                Installer.DownloadAsset(item,temp,log);
+                using(var stream=File.OpenRead(SafePath(temp,S(item,"path"))))
+                using(var zip=new ZipArchive(stream,ZipArchiveMode.Read)){
+                    var entry=zip.GetEntry("fabric.mod.json");
+                    if(entry==null||entry.Length>1048576)throw new InvalidDataException("Manifiesto Fabric inválido.");
+                    using(var reader=new StreamReader(entry.Open()))return Parse(reader.ReadToEnd());
+                }
+            }finally{if(Directory.Exists(temp))Directory.Delete(temp,true);}
+        }
+        internal static bool AcceptsSodium(object rule,string installed){
+            // Only accept verifiable exact requirements. Skip unfamiliar ranges conservatively.
+            if(String.IsNullOrWhiteSpace(installed)||rule==null)return false;
+            if(rule is object[])return Arr(rule).Any(x=>AcceptsSodium(x,installed));
+            string wanted=Convert.ToString(rule).Trim();
+            if(wanted.StartsWith("="))wanted=wanted.Substring(1).Trim();
+            return wanted=="*"||wanted==installed||wanted==installed.Split('+')[0];
+        }
+        static void AddOptions(Resolver resolver,ModSpec mod,GameVersion game,Action<string> log){
+            var sodium=resolver.Chosen["AANobbMI"];
+            string installed=S(Manifest(sodium,log),"version");
+            foreach(var release in Releases(mod.Slug,game.Mc,"fabric").Take(5)){
+                var previous=new Dictionary<string,Dictionary<string,object>>(resolver.Chosen,StringComparer.Ordinal);
+                try{
+                    var metadata=Manifest(release,log);
+                    var deps=Val(metadata,"depends") as Dictionary<string,object>;
+                    if(deps==null||!AcceptsSodium(Val(deps,"sodium"),installed)){
+                        log(mod.Name+" "+S(metadata,"version")+" descartado para Sodium "+installed);
+                        continue;
+                    }
+                    resolver.Resolve(mod.Slug,S(release,"id"));
+                    resolver.Check();
+                    log(mod.Name+" "+S(metadata,"version")+" para Sodium "+installed);
+                    return;
+                }catch(Exception ex){resolver.Chosen=previous;log(mod.Name+": "+ex.Message);}
+            }
+            throw new InvalidDataException("No se verificó una versión para Sodium "+installed);
+        }
         static void CheckNames(List<Dictionary<string,object>> files){if(files.Select(x=>S(x,"path")).Distinct(StringComparer.OrdinalIgnoreCase).Count()!=files.Count)throw new InvalidDataException("Nombres de archivos duplicados.");}
         public static List<Dictionary<string,object>> Resolve(GameVersion v,Action<string> log,List<string> omitted,Dictionary<string,string> shaderFiles){
             Resolver resolver=new Resolver(v);
             foreach(ModSpec m in Specs(v)){
                 log("Buscando "+m.Name+" para "+v.Mc+"...");
                 var backup=new Dictionary<string,Dictionary<string,object>>(resolver.Chosen,StringComparer.Ordinal);
-                try{resolver.Resolve(m.Slug,m.Pin);resolver.Check();CheckNames(resolver.Chosen.Values.Select(x=>Asset(x,"mods",".jar")).ToList());}
+                try{
+                    if(m.Slug=="sodium-extra"||m.Slug=="reeses-sodium-options")AddOptions(resolver,m,v,log);
+                    else resolver.Resolve(m.Slug,m.Pin);
+                    resolver.Check();CheckNames(resolver.Chosen.Values.Select(x=>Asset(x,"mods",".jar")).ToList());}
                 catch(Exception e){resolver.Chosen=backup;if(m.Required)throw new InvalidOperationException("No se pudo preparar "+m.Name+": "+e.Message,e);omitted.Add(m.Name+": "+e.Message);log("Opcional omitido: "+m.Name);}
             }
             var result=resolver.Chosen.Values.Select(x=>Asset(x,"mods",".jar")).ToList();
@@ -264,7 +312,7 @@ namespace JJFOOXClient {
         static bool Validate(GameVersion v,Action<string> log){
             try{
                 if(!HasReceipt(v))return false;var doc=Catalog.Read(Receipt(v));
-                if(Catalog.S(doc,"features")!=Social.Key||Catalog.S(doc,"minecraft")!=v.Mc||Catalog.S(doc,"schema")!="4"||Catalog.Arr(Catalog.Val(doc,"files")).Length<1)return false;
+                if(Catalog.S(doc,"features")!=Social.Key||Catalog.S(doc,"minecraft")!=v.Mc||Catalog.S(doc,"schema")!=(v.Mc=="1.21.11"?"5":"4")||Catalog.Arr(Catalog.Val(doc,"files")).Length<1)return false;
                 if(!HasGraphicsStack(Catalog.Arr(Catalog.Val(doc,"files")).Select(Catalog.Obj)))return false;
                 foreach(object a in Catalog.Arr(Catalog.Val(doc,"files"))){var m=Catalog.Obj(a);if(!Valid(Catalog.SafePath(Game(v),Catalog.S(m,"path")),m))return false;}
                 return true;
@@ -292,7 +340,7 @@ namespace JJFOOXClient {
                         }
                         File.WriteAllText(Path.Combine(stage,"mmc-pack.json"),PackJson(v,loader),Catalog.Utf8);
                         Catalog.Merge(Path.Combine(stage,"instance.cfg"),profile.Instance(v,ram),'=');
-                        File.WriteAllText(Path.Combine(stage,"jjfoox-v3.json"),Catalog.Serialize(new{schema=4,features=Social.Key,minecraft=v.Mc,fabric=loader,files=files,shaders=shaders,omitted=omitted}),Catalog.Utf8);
+                        File.WriteAllText(Path.Combine(stage,"jjfoox-v3.json"),Catalog.Serialize(new{schema=(v.Mc=="1.21.11"?5:4),features=Social.Key,minecraft=v.Mc,fabric=loader,files=files,shaders=shaders,omitted=omitted}),Catalog.Utf8);
                         if(!Directory.Exists(dest))Directory.Move(stage,dest);
                         else{
                             // Preserve all world saves, settings and user data. Back up old mod folders.
@@ -354,6 +402,13 @@ namespace JJFOOXClient {
             Catalog.Merge(path,settings,'=');
         }
         public static void SelfTest(){
+            const string installed="0.8.14+mc1.21.11";
+            if(Catalog.AcceptsSodium("0.8.15+mc1.21.11",installed)||
+               Catalog.AcceptsSodium("=0.8.15",installed)||
+               Catalog.AcceptsSodium(null,installed)||
+               !Catalog.AcceptsSodium("="+installed,installed)||
+               !Catalog.AcceptsSodium(new object[]{"0.8.15", "0.8.14"},installed))
+                throw new Exception("Error al verificar los complementos de Sodium.");
             string temp=Path.Combine(Path.GetTempPath(),"JJFOOX-v3-test-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(temp);
             try{
                 foreach(GameVersion v in GameVersion.All){

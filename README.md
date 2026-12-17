@@ -31,3 +31,9 @@ La pestaña Estilo y Discord controla [Phase’s Discord Rich Presence](https://
 Edición experimental para Windows x64. El flujo prueba filtros, metadatos de instancias, ajustes, hashes y extracción de un ZIP sintético sin conexión. El arranque de Minecraft, la interfaz, la disponibilidad real de mods, la integración de Discord y los FPS requieren verificación en Windows. Las reparaciones y cambios de módulos respaldan las carpetas anteriores. Copia tus mundos importantes antes de cambiar de instalación.
 
 Los archivos de terceros se obtienen bajo demanda desde [Modrinth](https://modrinth.com/), [Fabric](https://fabricmc.net/) y [Prism Launcher](https://prismlauncher.org/). Proyecto independiente de Minecraft, Microsoft, Mojang y los clientes mencionados como referencia.
+
+## Corrección para Fabric 1.21.11
+
+Cierra Minecraft y abre la nueva compilación. Selecciona 1.21.11 y usa **Ajustes → Reparar y jugar**. La instalación anterior de esta versión se revalida automáticamente. El cliente conserva los mundos y hace una copia de la carpeta de mods antes de reemplazarla.
+
+Para Sodium Extra y Reese’s Sodium Options se revisan hasta cinco publicaciones estables de Fabric para la versión elegida. Se compara la dependencia de Sodium dentro del JAR con el Sodium instalado por el cliente. Se admiten coincidencias exactas, alternativas y el comodín global. Si solo hay rangos sin verificar o faltan datos, se omite ese complemento y se registra el motivo. Esto no verifica todas las incompatibilidades posibles entre mods.
