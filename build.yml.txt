@@ -1,4 +1,4 @@
-name: Compilar UltraFPS Client
+name: Compilar JJFOOX Client
 
 on:
   push:
@@ -28,7 +28,7 @@ jobs:
       - name: Pruebas locales sin interfaz ni red
         shell: pwsh
         run: |
-          $exe = (Resolve-Path 'src/bin/Release/UltraFPSClient.exe').Path
+          $exe = (Resolve-Path 'src/bin/Release/JJFOOXClient.exe').Path
           $p = Start-Process -FilePath $exe -ArgumentList '--self-test-ci' -WorkingDirectory $PWD.Path -Wait -PassThru
           if (Test-Path 'build-self-test.txt') { Get-Content 'build-self-test.txt' }
           if ($p.ExitCode -ne 0) { throw "Pruebas fallidas: $($p.ExitCode)" }
@@ -38,9 +38,9 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Path dist -Force | Out-Null
-          Copy-Item src/bin/Release/UltraFPSClient.exe dist/
-          if (Test-Path 'src/bin/Release/UltraFPSClient.exe.config') {
-            Copy-Item src/bin/Release/UltraFPSClient.exe.config dist/
+          Copy-Item src/bin/Release/JJFOOXClient.exe dist/
+          if (Test-Path 'src/bin/Release/JJFOOXClient.exe.config') {
+            Copy-Item src/bin/Release/JJFOOXClient.exe.config dist/
           }
           Copy-Item USO.txt dist/
           Copy-Item build-self-test.txt dist/
@@ -48,7 +48,7 @@ jobs:
       - name: Guardar ejecutable Windows
         uses: actions/upload-artifact@v6
         with:
-          name: UltraFPS-Client-Windows
+          name: JJFOOX-Client-Windows
           path: dist/
           if-no-files-found: error
           retention-days: 14

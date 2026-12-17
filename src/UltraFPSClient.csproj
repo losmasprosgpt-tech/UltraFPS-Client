@@ -6,9 +6,9 @@
     <Platform Condition="'$(Platform)'==''">AnyCPU</Platform>
     <ProjectGuid>{0E75E1CB-A147-4C6E-9245-DAB5604B121E}</ProjectGuid>
     <OutputType>WinExe</OutputType>
-    <RootNamespace>UltraFPSClient</RootNamespace>
-    <AssemblyName>UltraFPSClient</AssemblyName>
-    <StartupObject>UltraFPSClient.Program</StartupObject>
+    <RootNamespace>JJFOOXClient</RootNamespace>
+    <AssemblyName>JJFOOXClient</AssemblyName>
+    <StartupObject>JJFOOXClient.Program</StartupObject>
     <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
     <TargetFrameworkProfile></TargetFrameworkProfile>
     <PlatformTarget>AnyCPU</PlatformTarget>

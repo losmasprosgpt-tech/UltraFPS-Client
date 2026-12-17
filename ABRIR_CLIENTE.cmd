@@ -9,14 +9,14 @@ if not exist "%CSC%" (
   pause
   exit /b 1
 )
-if not exist "UltraFPSClient.exe" (
-  echo Preparando el ejecutable UltraFPS Client...
-  "%CSC%" /nologo /target:winexe /platform:anycpu /optimize+ /codepage:65001 /out:UltraFPSClient.exe /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Web.Extensions.dll /r:System.IO.Compression.dll "src\Client.cs"
+if not exist "JJFOOXClient.exe" (
+  echo Preparando el ejecutable JJFOOX Client...
+  "%CSC%" /nologo /target:winexe /platform:anycpu /optimize+ /codepage:65001 /out:JJFOOXClient.exe /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Web.Extensions.dll /r:System.IO.Compression.dll "src\Client.cs"
   if errorlevel 1 (
     echo La compilacion no ha terminado. Envia una captura de este error.
     pause
     exit /b 1
   )
 )
-start "" "%~dp0UltraFPSClient.exe"
+start "" "%~dp0JJFOOXClient.exe"
 endlocal

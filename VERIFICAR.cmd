@@ -8,8 +8,8 @@ if not exist "%CSC%" (
   pause
   exit /b 1
 )
-"%CSC%" /nologo /target:winexe /platform:anycpu /optimize+ /codepage:65001 /out:UltraFPSClient.exe /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Web.Extensions.dll /r:System.IO.Compression.dll "src\Client.cs"
+"%CSC%" /nologo /target:winexe /platform:anycpu /optimize+ /codepage:65001 /out:JJFOOXClient.exe /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Web.Extensions.dll /r:System.IO.Compression.dll "src\Client.cs"
 if errorlevel 1 (pause & exit /b 1)
-start "" /wait "%~dp0UltraFPSClient.exe" --self-test
+start "" /wait "%~dp0JJFOOXClient.exe" --self-test
 echo Codigo de salida: %ERRORLEVEL%
 pause

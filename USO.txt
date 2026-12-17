@@ -1,22 +1,30 @@
-UltraFPS Client 3.0 | Windows x64
+JJFOOX FPS SUPER PLUS - ClientMC
+Windows x64 · Minecraft Java Edition
 
-Extrae el ZIP. Abre UltraFPSClient.exe o ABRIR_CLIENTE.cmd si usas el código fuente.
-Elige la versión y pulsa JUGAR. Para una laptop con unos 8 GB prueba
-Turbo FPS y 2048 MB, con shaders apagados. Los FPS dependen del hardware.
+1. Extrae todo el ZIP en una carpeta nueva. Abre JJFOOXClient.exe si
+   descargaste el artefacto de Actions, o ABRIR_CLIENTE.cmd para compilar.
+2. Selecciona tu versión. Para empezar prueba 1.21.11 con Turbo FPS y
+   2048 MB. En Estilo y Discord puedes comprobar la oferta de cada versión.
+3. Pulsa JUGAR. Autoriza Prism portable si lo necesitas, configura Java
+   automático en su asistente e inicia sesión con tu cuenta Microsoft
+   con acceso a Minecraft Java. Si el asistente se detiene después del
+   primer inicio, abre la instancia JJFOOX desde Prism.
+4. En Shaders busca un paquete para tu versión y pulsa Descargar y elegir.
+   Al jugar se copia el ZIP a shaderpacks. Si se instaló Iris, búscalo en
+   Opciones > Gráficos > Paquetes de shaders. El nombre del menú puede variar.
+   Elige Conservar selección de Iris para respetar cambios dentro del juego.
+   Sin shaders es el perfil de mayor rendimiento.
+5. En Texturas descarga el paquete y actívalo en Opciones > Paquetes de
+   recursos después de iniciar el juego.
+6. Estilo y Discord permite activar o quitar los módulos al siguiente inicio.
+   Para la actividad usa Discord de escritorio con la actividad habilitada.
+   El texto depende de Phase's Discord Rich Presence y puede incluir datos
+   de tu partida. No se garantiza que aparezca el nombre de JJFOOX.
+   Los cosméticos se gestionan dentro de los mods. Cosmetica puede requerir
+   su propia cuenta. En Emotecraft abre la rueda con B. Para que otros
+   vean los gestos, su cliente y el servidor deben ser compatibles.
 
-Si UltraFPS ofrece descargar Prism portable, confirma si deseas usarlo.
-Completa el asistente de Prism, activa Java automático e inicia sesión
-con una cuenta Microsoft con acceso a Minecraft Java. Si la primera vez
-solo se abre el asistente, abre la instancia UltraFPS desde Prism al terminar.
-Para volver a iniciar desde UltraFPS cierra Prism y Minecraft primero.
-
-Texturas — busca un paquete, descárgalo, pulsa JUGAR y actívalo en
-Opciones > Paquetes de recursos.
-Shaders — busca un paquete y usa Descargar y elegir. Pulsa JUGAR.
-Para apagarlo selecciona Sin shaders en la pantalla de juego.
-
-Ajustes — permite cambiar RAM, perfil y motor, consultar el registro o reparar.
-Si no se encuentra Prism, instala https://prismlauncher.org/download/windows/
-y selecciona prismlauncher.exe en Ajustes.
-Cada versión tiene su propia biblioteca e instancia de Minecraft.
-No compartas las credenciales ni la carpeta de datos de Prism.
+Si falta algún mod, revisa el aviso al jugar. Ajustes > Reparar y jugar
+repite la búsqueda. Cierra el juego y Prism antes de reparar.
+Los datos se guardan en %LOCALAPPDATA%\JJFOOXClient. Los mundos anteriores
+de UltraFPS quedan separados. No subas las carpetas de cuenta a GitHub.

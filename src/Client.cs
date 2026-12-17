@@ -1,4 +1,4 @@
-﻿// UltraFPS Client 3.0. Original Windows Forms interface and client installer.
+﻿// JJFOOX ClientMC 3.0. Original Windows Forms interface and client installer.
 // Prism Launcher is the external game/authentication engine.
 using System;
 using System.IO;
@@ -18,32 +18,38 @@ using System.Web.Script.Serialization;
 using System.Runtime.InteropServices;
 using System.Threading;
 
-namespace UltraFPSClient {
+namespace JJFOOXClient {
     static class Program {
         [STAThread] static void Main(string[] args) {
             if(args.Length>0&&(args[0]=="--self-test"||args[0]=="--self-test-ci")){
                 bool ci=args[0]=="--self-test-ci";
-                try{Installer.SelfTest();Extras.Test();if(ci)File.WriteAllText("build-self-test.txt","PASS: instance metadata, hashes, presets, shader config, safe extraction.");else MessageBox.Show("Pruebas locales: OK","UltraFPS"); Environment.ExitCode=0;}
+                try{Installer.SelfTest();Extras.Test();if(ci)File.WriteAllText("build-self-test.txt","PASS: instance metadata, hashes, presets, shader config, safe extraction.");else MessageBox.Show("Pruebas locales: OK","JJFOOX"); Environment.ExitCode=0;}
                 catch(Exception e){if(ci)File.WriteAllText("build-self-test.txt","FAIL: "+e);else MessageBox.Show(e.ToString(),"Prueba fallida");Environment.ExitCode=1;}
                 return;
             }
             try{
                 ServicePointManager.SecurityProtocol=(SecurityProtocolType)3072;
                 Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);Application.Run(new Launcher());
-            }catch(Exception e){MessageBox.Show(e.ToString(),"UltraFPS",MessageBoxButtons.OK,MessageBoxIcon.Error);Environment.ExitCode=1;}
+            }catch(Exception e){MessageBox.Show(e.ToString(),"JJFOOX",MessageBoxButtons.OK,MessageBoxIcon.Error);Environment.ExitCode=1;}
         }
     }
     sealed class GameVersion {
-        public readonly string Mc,Java,Sodium,Iris,Extra,Lwjgl,Description;
-        public GameVersion(string mc,string java,string sodium,string iris,string extra,string lwjgl,string desc){Mc=mc;Java=java;Sodium=sodium;Iris=iris;Extra=extra;Lwjgl=lwjgl;Description=desc;}
-        public override string ToString(){return Mc+(Mc=="1.20.1"?"  (Recomendada)":"");}
-        public static readonly GameVersion[] All={
-            new GameVersion("1.20.1","17","ygf8cVZg","1CMVXDHo","mDbF0LZT","3.3.1","Menor consumo y amplia compatibilidad."),
-            new GameVersion("1.21.1","21","u1OEbNKx","zsoi0dso","anDafurZ","3.3.3","Version moderna con optimizaciones Fabric."),
-            new GameVersion("1.21.4","21","c3YkZvne","Ca054sTe","f4TfteNb","3.3.3","Contenido moderno y soporte de shaders.")
-        };
-        public string InstanceId{get{return "UltraFPS-3-"+Mc;}}
+        public readonly string Mc,Java,Description;
+        public GameVersion(string mc){
+            Mc=mc;Java=mc.StartsWith("1.")?"21":"25";
+            Description="Fabric  /  "+mc+"  /  Java automático";
+        }
+        public override string ToString(){return Mc;}
+        public static GameVersion[] All=new[]{"1.21.11","26.1","26.1.1","26.1.2","26.2","26.3","26.4","26.4.1"}.Select(x=>new GameVersion(x)).ToArray();
+        public static GameVersion[] Filter(Dictionary<string,object> doc){
+            return Catalog.Arr(Catalog.Val(doc,"versions")).Select(Catalog.Obj)
+                .Where(x=>Catalog.S(x,"type")=="release").Select(x=>Catalog.S(x,"id"))
+                .Where(x=>Regex.IsMatch(x,@"^\d+\.\d+(\.\d+)?$")&&new Version(x).CompareTo(new Version("1.21.11"))>=0)
+                .Distinct().OrderBy(x=>new Version(x)).Select(x=>new GameVersion(x)).ToArray();
+        }
+        public string InstanceId{get{return "JJFOOX-"+Mc;}}
     }
+
     sealed class ModSpec{
         public readonly string Name,Slug,Pin; public readonly bool Required;
         public ModSpec(string name,string slug,string pin,bool required){Name=name;Slug=slug;Pin=pin;Required=required;}
@@ -62,7 +68,7 @@ namespace UltraFPSClient {
                 {"entityShadows","false"},{"entityDistanceScaling",Entities},{"biomeBlendRadius","0"},{"mipmapLevels",Mip.ToString()},{"fullscreen","false"},{"ao","false"}};
         }
         public Dictionary<string,string> Instance(GameVersion v,int ram){
-            return new Dictionary<string,string>{{"InstanceType","OneSix"},{"name","UltraFPS Client "+v.Mc},{"iconKey","default"},
+            return new Dictionary<string,string>{{"InstanceType","OneSix"},{"name","JJFOOX FPS SUPER PLUS - ClientMC "+v.Mc},{"iconKey","default"},
                 {"OverrideMemory","true"},{"MinMemAlloc","512"},{"MaxMemAlloc",ram.ToString()},
                 {"OverrideWindow","true"},{"LaunchMaximized","false"},{"MinecraftWinWidth",Width.ToString()},{"MinecraftWinHeight",Height.ToString()},
                 {"OverrideMiscellaneous","true"},{"CloseAfterLaunch","true"},{"QuitAfterGameStop","true"}};
@@ -84,19 +90,19 @@ namespace UltraFPSClient {
         sealed class TimedClient:WebClient{
             protected override WebRequest GetWebRequest(Uri uri){WebRequest r=base.GetWebRequest(uri);r.Timeout=90000;HttpWebRequest h=r as HttpWebRequest;if(h!=null)h.ReadWriteTimeout=90000;return r;}
         }
-        static WebClient Client(){var c=new TimedClient();c.Encoding=Encoding.UTF8;c.Headers[HttpRequestHeader.UserAgent]="UltraFPS-Client/3.0 (personal Windows launcher)";return c;}
+        static WebClient Client(){var c=new TimedClient();c.Encoding=Encoding.UTF8;c.Headers[HttpRequestHeader.UserAgent]="JJFOOX-Client/3.0 (personal Windows launcher)";return c;}
         public static object Get(string url){using(var c=Client()){return Json.DeserializeObject(c.DownloadString(url));}}
         public static void Download(string url,string path){using(var c=Client()){c.DownloadFile(url,path);}}
         public static string Sha(string path,bool sha256){using(Stream f=File.OpenRead(path))using(HashAlgorithm h=sha256?(HashAlgorithm)SHA256.Create():SHA512.Create()){return BitConverter.ToString(h.ComputeHash(f)).Replace("-","").ToLowerInvariant();}}
-        static ModSpec[] Specs(GameVersion v){
+        public static ModSpec[] Specs(GameVersion v){
             var list=new List<ModSpec> {
-                new ModSpec("Sodium","sodium",v.Sodium,true),
-                new ModSpec("Iris","iris",v.Iris,true),
                 new ModSpec("Fabric API","fabric-api",null,true),
-                new ModSpec("Sodium Extra","sodium-extra",v.Extra,true),
-                new ModSpec("Lithium","lithium",v.Mc=="1.20.1"?"iEcXOkz4":null,true),
-                new ModSpec("FerriteCore","ferrite-core",null,true),
-                new ModSpec("ModernFix","modernfix",v.Mc=="1.20.1"?"rPmgLeZC":null,false),
+                new ModSpec("Sodium","sodium",null,false),
+                new ModSpec("Iris","iris",null,false),
+                new ModSpec("Sodium Extra","sodium-extra",null,false),
+                new ModSpec("Lithium","lithium",null,false),
+                new ModSpec("FerriteCore","ferrite-core",null,false),
+                new ModSpec("ModernFix","modernfix",null,false),
                 new ModSpec("ImmediatelyFast","immediatelyfast",null,false),
                 new ModSpec("Entity Culling","entityculling",null,false),
                 new ModSpec("More Culling","moreculling",null,false),
@@ -105,11 +111,16 @@ namespace UltraFPSClient {
                 new ModSpec("Krypton","krypton",null,false),
                 new ModSpec("Dynamic FPS","dynamic-fps",null,false),
                 new ModSpec("FastQuit","fastquit",null,false),
-                new ModSpec("Reese's Sodium Options","reeses-sodium-options",v.Mc=="1.20.1"?"Rc9pkPug":null,false),
+                new ModSpec("Reese's Sodium Options","reeses-sodium-options",null,false),
                 new ModSpec("Mod Menu","modmenu",null,false)
             };
-            // Sodium 0.6 has its own Fabric Rendering API; only use Indium in legacy stack.
-            if(v.Mc=="1.20.1")list.Insert(9,new ModSpec("Indium","indium","gofbpynL",false));
+            if(Social.Discord)list.Add(new ModSpec("Discord","25psa7hI",null,false));
+            if(Social.Cosmetics){
+                list.Add(new ModSpec("Cosmetica","cosmetica",null,false));
+                list.Add(new ModSpec("Capas animadas","wavey-capes",null,false));
+                list.Add(new ModSpec("Skin 3D","3dskinlayers",null,false));
+            }
+            if(Social.Emotes)list.Add(new ModSpec("Emotecraft","emotecraft",null,false));
             return list.ToArray();
         }
         sealed class Resolver{
@@ -178,6 +189,7 @@ namespace UltraFPSClient {
                 catch(Exception e){resolver.Chosen=backup;if(m.Required)throw new InvalidOperationException("No se pudo preparar "+m.Name+": "+e.Message,e);omitted.Add(m.Name+": "+e.Message);log("Opcional omitido: "+m.Name);}
             }
             var result=resolver.Chosen.Values.Select(x=>Asset(x,"mods",".jar")).ToList();
+            if(omitted.Any(x=>x.StartsWith("Iris:"))&&shaderFiles!=null)log("Iris no disponible en esta selección.");
             foreach(string slug in new[]{"makeup-ultra-fast-shaders","complementary-reimagined"}){
                 log("Buscando shader "+slug+"...");
                 try{
@@ -212,12 +224,12 @@ namespace UltraFPSClient {
         }
     }
     static class Installer{
-        public static readonly string Home=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"UltraFPSClient");
+        public static readonly string Home=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"JJFOOXClient");
         public static string Root{get{return Path.Combine(Home,"prism");}}
         static string Cache{get{return Path.Combine(Home,"cache-v3");}}
         public static string Instance(GameVersion v){return Path.Combine(Root,"instances",v.InstanceId);}
         public static string Game(GameVersion v){string modern=Path.Combine(Instance(v),"minecraft");return Directory.Exists(modern)&&!Directory.Exists(Path.Combine(Instance(v),".minecraft"))?modern:Path.Combine(Instance(v),".minecraft");}
-        static string Receipt(GameVersion v){return Path.Combine(Instance(v),"ultrafps-v3.json");}
+        static string Receipt(GameVersion v){return Path.Combine(Instance(v),"jjfoox-v3.json");}
         public static bool HasReceipt(GameVersion v){return File.Exists(Receipt(v))&&File.Exists(Path.Combine(Instance(v),"mmc-pack.json"));}
         static bool Valid(string path,Dictionary<string,object> item){
             return File.Exists(path)&&new FileInfo(path).Length==Convert.ToInt64(Catalog.Val(item,"size"))&&Catalog.Sha(path,false)==Catalog.S(item,"sha512").ToLowerInvariant();
@@ -238,7 +250,7 @@ namespace UltraFPSClient {
         }
         static string PackJson(GameVersion v,string loader){
             return Catalog.Serialize(new {formatVersion=1,components=new object[]{
-                new {uid="org.lwjgl3",version=v.Lwjgl,dependencyOnly=true},
+                // Prism resolves the LWJGL version specified by the Minecraft component.
                 new {uid="net.minecraft",version=v.Mc,important=true},
                 new {uid="net.fabricmc.intermediary",version=v.Mc,dependencyOnly=true},
                 new {uid="net.fabricmc.fabric-loader",version=loader}
@@ -247,7 +259,7 @@ namespace UltraFPSClient {
         static bool Validate(GameVersion v,Action<string> log){
             try{
                 if(!HasReceipt(v))return false;var doc=Catalog.Read(Receipt(v));
-                if(Catalog.S(doc,"minecraft")!=v.Mc||Catalog.S(doc,"schema")!="3"||Catalog.Arr(Catalog.Val(doc,"files")).Length<6)return false;
+                if(Catalog.S(doc,"features")!=Social.Key||Catalog.S(doc,"minecraft")!=v.Mc||Catalog.S(doc,"schema")!="3"||Catalog.Arr(Catalog.Val(doc,"files")).Length<1)return false;
                 foreach(object a in Catalog.Arr(Catalog.Val(doc,"files"))){var m=Catalog.Obj(a);if(!Valid(Catalog.SafePath(Game(v),Catalog.S(m,"path")),m))return false;}
                 return true;
             }catch(Exception e){log("No se pudo verificar el cliente: "+e.Message);return false;}
@@ -273,7 +285,7 @@ namespace UltraFPSClient {
                         }
                         File.WriteAllText(Path.Combine(stage,"mmc-pack.json"),PackJson(v,loader),Catalog.Utf8);
                         Catalog.Merge(Path.Combine(stage,"instance.cfg"),profile.Instance(v,ram),'=');
-                        File.WriteAllText(Path.Combine(stage,"ultrafps-v3.json"),Catalog.Serialize(new{schema=3,minecraft=v.Mc,fabric=loader,files=files,shaders=shaders,omitted=omitted}),Catalog.Utf8);
+                        File.WriteAllText(Path.Combine(stage,"jjfoox-v3.json"),Catalog.Serialize(new{schema=3,features=Social.Key,minecraft=v.Mc,fabric=loader,files=files,shaders=shaders,omitted=omitted}),Catalog.Utf8);
                         if(!Directory.Exists(dest))Directory.Move(stage,dest);
                         else{
                             // Preserve all world saves, settings and user data. Back up old mod folders.
@@ -283,12 +295,18 @@ namespace UltraFPSClient {
                             try{
                                 foreach(string folder in new[]{"mods","shaderpacks"}){
                                     string old=Path.Combine(gd,folder),newDir=Path.Combine(stageGame,folder);
+                                    if(folder=="shaderpacks"&&Directory.Exists(old)){
+                                        foreach(string local in Directory.GetFiles(old,"*.zip")){
+                                            string copy=Path.Combine(newDir,Path.GetFileName(local));
+                                            if(!File.Exists(copy))File.Copy(local,copy);
+                                        }
+                                    }
                                     if(Directory.Exists(old))Directory.Move(old,Path.Combine(backup,folder));
                                     swapped.Add(folder);
                                     Directory.Move(newDir,old);
                                 }
                                 Catalog.Save(Path.Combine(dest,"mmc-pack.json"),File.ReadAllText(Path.Combine(stage,"mmc-pack.json")));
-                                Catalog.Save(Receipt(v),File.ReadAllText(Path.Combine(stage,"ultrafps-v3.json")));
+                                Catalog.Save(Receipt(v),File.ReadAllText(Path.Combine(stage,"jjfoox-v3.json")));
                             }catch{
                                 foreach(string folder in swapped){string old=Path.Combine(gd,folder),bk=Path.Combine(backup,folder);
                                     if(Directory.Exists(old))Directory.Delete(old,true);
@@ -301,6 +319,7 @@ namespace UltraFPSClient {
                     }finally{if(Directory.Exists(stage))Directory.Delete(stage,true);}
                 }else log("Cliente instalado y archivos verificados.");
                 var receipt=Catalog.Read(Receipt(v));
+                if(shader!=""&&Catalog.Arr(Catalog.Val(receipt,"omitted")).Any(x=>Convert.ToString(x).StartsWith("Iris:")))throw new InvalidOperationException("Iris no se pudo instalar para "+v.Mc+". Elige otra versión o juega sin shaders.");
                 var shaderFiles=Catalog.Obj(Catalog.Val(receipt,"shaders"));
                 if(shader.EndsWith(".zip",StringComparison.OrdinalIgnoreCase)&&Path.GetFileName(shader)==shader)shaderFiles[shader]=shader;
                 if(shader!=""&&!shaderFiles.ContainsKey(shader))throw new InvalidOperationException("El shader seleccionado no esta disponible. Elige Sin shaders o repara.");
@@ -314,13 +333,14 @@ namespace UltraFPSClient {
             string gd=Game(v);Directory.CreateDirectory(Path.Combine(gd,"config"));
             Catalog.Merge(Path.Combine(Instance(v),"instance.cfg"),profile.Instance(v,ram),'=');
             string options=Path.Combine(gd,"options.txt");
-            if(!File.Exists(options))File.WriteAllText(options,"version:"+(v.Mc=="1.20.1"?"3465":v.Mc=="1.21.1"?"3955":"4189")+Environment.NewLine+"lang:es_mx"+Environment.NewLine,Catalog.Utf8);
+            if(!File.Exists(options))File.WriteAllText(options,"lang:es_mx"+Environment.NewLine,Catalog.Utf8);
             Catalog.Merge(options,profile.Options(shaderFile!=""),':');
             var iris=new Dictionary<string,string>{{"enableShaders",shaderFile==""?"false":"true"},{"shaderPack",shaderFile}};
-            Catalog.Merge(Path.Combine(gd,"config","iris.properties"),iris,'=');
+            string irisFile=Path.Combine(gd,"config","iris.properties");
+            if(!Social.KeepIris||!File.Exists(irisFile))Catalog.Merge(irisFile,iris,'=');
         }
         public static void SelfTest(){
-            string temp=Path.Combine(Path.GetTempPath(),"UltraFPS-v3-test-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(temp);
+            string temp=Path.Combine(Path.GetTempPath(),"JJFOOX-v3-test-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(temp);
             try{
                 foreach(GameVersion v in GameVersion.All){
                     var doc=Catalog.Parse(PackJson(v,"0.16.14"));var comps=Catalog.Arr(Catalog.Val(doc,"components")).Select(Catalog.Obj).ToList();
@@ -427,6 +447,7 @@ namespace UltraFPSClient {
             string name=Path.GetFileName(Catalog.S(asset,"path"));
             if(name.Contains("\n")||name.Contains("\r"))throw new InvalidDataException();
             Installer.DownloadAsset(asset,Base(v),log);
+            if(Installer.HasReceipt(v)&&!Engine.GameRunning())Sync(v);
             return name;
         }
         public static void Sync(GameVersion v){
@@ -442,18 +463,25 @@ namespace UltraFPSClient {
             }
         }
         public static void Test(){
+            var versions=GameVersion.Filter(Catalog.Parse(Catalog.Serialize(new{versions=new[]{new{id="26.4",type="release"},new{id="1.21.11",type="release"},new{id="1.21.10",type="release"},new{id="26.5",type="snapshot"}}})));
+            if(versions.Length!=2||versions[0].Mc!="1.21.11"||versions[1].Mc!="26.4")throw new Exception("Version filter failed");
+
             foreach(var v in GameVersion.All)foreach(bool shader in new[]{true,false}){
                 string q=Uri.UnescapeDataString(Query(v,shader,"snow + ice"));
                 if(!q.Contains("versions:"+v.Mc)||!q.Contains(shader?"project_type:shader":"project_type:resourcepack")||q.Contains("categories:iris")!=shader)throw new Exception("Filtro incorrecto");
             }
         }
     }
+    static class Social {
+        public static bool Discord=true,Cosmetics=true,Emotes=true,KeepIris=false;
+        public static string Key{get{return (Discord?"D":"-")+(Cosmetics?"C":"-")+(Emotes?"E":"-");}}
+    }
     sealed class Vista:Panel {
         public Vista(){DoubleBuffered=true;}
         protected override void OnPaint(PaintEventArgs e){
             Graphics g=e.Graphics;g.ScaleTransform(Width/808f,Height/192f);
-            using(var sky=new LinearGradientBrush(new Rectangle(0,0,808,192),Color.FromArgb(34,37,78),Color.FromArgb(244,139,100),90f))g.FillRectangle(sky,0,0,808,192);
-            using(var brush=new SolidBrush(Color.FromArgb(255,222,151)))g.FillEllipse(brush,581,36,85,85);
+            using(var sky=new LinearGradientBrush(new Rectangle(0,0,808,192),Color.FromArgb(23,13,68),Color.FromArgb(194,99,255),90f))g.FillRectangle(sky,0,0,808,192);
+            using(var brush=new SolidBrush(Color.FromArgb(227,250,255)))g.FillEllipse(brush,581,36,85,85);
             var rand=new Random(13);
             for(int i=0;i<60;i++)g.FillRectangle(Brushes.Lavender,rand.Next(808),rand.Next(55),2,2);
             for(int layer=0;layer<3;layer++){
@@ -466,24 +494,33 @@ namespace UltraFPSClient {
                 }
             }
             using(var shade=new LinearGradientBrush(new Rectangle(0,0,808,192),Color.FromArgb(220,11,17,34),Color.Transparent,0f))g.FillRectangle(shade,0,0,808,192);
-            using(var font=new Font("Segoe UI",31,FontStyle.Bold))g.DrawString("UltraFPS",font,Brushes.White,28,48);
-            using(var font=new Font("Segoe UI",12))g.DrawString("Minecraft Java    /    Fabric + Iris",font,Brushes.White,32,110);
+            string[] fox={"OO          OO","OPO        OPO","OPPOOOOOOOOPPO","OOWOOOOOOOOWOO"," OOOOOWWOOOOO "," OOKKOWWOKKOO "," WWWWWWWWWWWW ","  WWWWKKWWWW  ","    WWWWWW    "};
+            using(var orange=new SolidBrush(Color.FromArgb(255,142,67)))
+            using(var pink=new SolidBrush(Color.FromArgb(255,183,205))){
+                for(int row=0;row<fox.Length;row++)for(int col=0;col<fox[row].Length;col++){
+                    char c=fox[row][col];if(c==' ')continue;
+                    Brush fill=c=='O'?orange:c=='P'?pink:c=='W'?Brushes.White:Brushes.MidnightBlue;
+                    g.FillRectangle(fill,447+col*9,54+row*9,9,9);
+                }
+            }
+            using(var font=new Font("Segoe UI",34,FontStyle.Bold))g.DrawString("JJFOOX",font,Brushes.White,31,39);
+            using(var font=new Font("Segoe UI",15,FontStyle.Bold))g.DrawString("FPS SUPER PLUS - ClientMC",font,Brushes.Lavender,35,103);
         }
     }
     sealed class Launcher:Form{
-        readonly Color bg=Color.FromArgb(14,19,31),tile=Color.FromArgb(30,38,57),mint=Color.FromArgb(99,240,189),sub=Color.FromArgb(176,187,208);
+        readonly Color bg=Color.FromArgb(15,12,35),tile=Color.FromArgb(43,32,77),mint=Color.FromArgb(199,169,255),sub=Color.FromArgb(176,187,208);
         readonly Panel body=new Panel();readonly Label status=new Label();readonly ProgressBar bar=new ProgressBar();
         readonly List<Button> tabs=new List<Button>();
-        readonly string[] titles={"Jugar","Texturas","Shaders","Ajustes"};
+        readonly string[] titles={"Jugar","Texturas","Shaders","Ajustes","Estilo y Discord"};
         readonly string logPath=Path.Combine(Installer.Home,"launcher-v3.log"),prefs=Path.Combine(Installer.Home,"v3-settings.txt");
         GameVersion v=GameVersion.All[0];int profile=0,ram=2048,page=0;bool busy;
-        string shader="";string[] builtins={"","makeup-ultra-fast-shaders","complementary-reimagined"};
-        string[] names={"Sin shaders · Máximo rendimiento","MakeUp Ultra Fast","Complementary Reimagined"};
+        string shader="";string[] builtins={"","keep","makeup-ultra-fast-shaders","complementary-reimagined"};
+        string[] names={"Sin shaders · Máximo rendimiento","Conservar selección de Iris","MakeUp Ultra Fast","Complementary Reimagined"};
         Label LabelAt(Control p,string text,int x,int y,int w,int h,int size,bool bold){
             var l=new Label{Text=text,Bounds=new Rectangle(x,y,w,h),Font=new Font("Segoe UI",size,bold?FontStyle.Bold:FontStyle.Regular),ForeColor=bold?Color.White:sub,AutoEllipsis=true,UseMnemonic=false};p.Controls.Add(l);return l;
         }
         Button Btn(Control p,string text,int x,int y,int w,int h,bool primary,Action action){
-            var b=new Button{Text=text,Bounds=new Rectangle(x,y,w,h),BackColor=primary?mint:tile,ForeColor=primary?bg:Color.White,FlatStyle=FlatStyle.Flat,Cursor=Cursors.Hand,Font=new Font("Segoe UI",11,FontStyle.Bold)};
+            var b=new Button{Text=text,Bounds=new Rectangle(x,y,w,h),BackColor=primary?mint:tile,ForeColor=primary?bg:Color.White,FlatStyle=FlatStyle.Flat,Cursor=Cursors.Hand,Font=new Font("Segoe UI",10,FontStyle.Bold)};
             b.FlatAppearance.BorderSize=0;b.Click+=(s,e)=>Guard(action);p.Controls.Add(b);return b;
         }
         ComboBox Choice(int x,int y,int w,string[] items,int selected){
@@ -492,27 +529,47 @@ namespace UltraFPSClient {
         }
         public Launcher(){
             Directory.CreateDirectory(Installer.Home);
-            Text="UltraFPS Client 3.0";Font=new Font("Segoe UI",10);BackColor=bg;ForeColor=Color.White;ClientSize=new Size(856,540);
+            Text="JJFOOX FPS SUPER PLUS - ClientMC";Font=new Font("Segoe UI",10);BackColor=bg;ForeColor=Color.White;ClientSize=new Size(856,540);
             StartPosition=FormStartPosition.CenterScreen;FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;
             AutoScaleMode=AutoScaleMode.Dpi;
+            string saved=Path.Combine(Installer.Home,"versions.json");
+            if(File.Exists(saved))try{var vs=GameVersion.Filter(Catalog.Read(saved));if(vs.Length>0){GameVersion.All=vs;v=vs[0];}}catch{}
             if(File.Exists(prefs)){
                 string[] a=File.ReadAllLines(prefs);int n;
+                if(a.Length>=6){Social.Discord=a[4].Contains("D");Social.Cosmetics=a[4].Contains("C");Social.Emotes=a[4].Contains("E");Social.KeepIris=a[5]=="keep";}
                 if(a.Length>=4){v=GameVersion.All.FirstOrDefault(x=>x.Mc==a[0])??v;
                     if(Int32.TryParse(a[1],out n)&&n>=0&&n<3)profile=n;
                     if(Int32.TryParse(a[2],out n)&&new[]{1536,2048,2560,3072}.Contains(n))ram=n;
                     if(builtins.Contains(a[3])||Extras.Local(v,true).Contains(a[3]))shader=a[3];}
             }
-            LabelAt(this,"UF  /  CLIENT",24,22,186,36,15,true).ForeColor=mint;
-            for(int i=0;i<4;i++){int n=i;tabs.Add(Btn(this,titles[i],274+141*i,15,135,39,false,()=>ShowPage(n)));}
+            LabelAt(this,"JJFOOX",24,22,125,36,15,true).ForeColor=mint;
+            for(int i=0;i<5;i++){int n=i;tabs.Add(Btn(this,titles[i],144+139*i,15,135,39,false,()=>ShowPage(n)));}
             body.Bounds=new Rectangle(24,72,808,392);Controls.Add(body);
             status.Bounds=new Rectangle(24,478,808,29);status.AutoEllipsis=true;status.ForeColor=sub;status.UseMnemonic=false;Controls.Add(status);
             bar.Bounds=new Rectangle(24,509,808,5);Controls.Add(bar);
             FormClosing+=(s,e)=>{if(busy){e.Cancel=true;Notice("Espera a que termine la descarga.");}};
             ShowPage(0);
+            Shown+=(s,e)=>{
+                var w=new BackgroundWorker();
+                w.DoWork+=(sender,args)=>{
+                    using(var web=new WebClient()){
+                        web.Encoding=Encoding.UTF8;
+                        args.Result=web.DownloadString("https://piston-meta.mojang.com/mc/game/version_manifest_v2.json");
+                    }
+                };
+                w.RunWorkerCompleted+=(sender,args)=>{
+                    if(IsDisposed||args.Error!=null)return;
+                    try{var vs=GameVersion.Filter(Catalog.Parse((string)args.Result));if(vs.Length==0)return;
+                        Catalog.Save(saved,(string)args.Result);
+                        if(busy)return;
+                        GameVersion.All=vs;v=vs.FirstOrDefault(x=>x.Mc==v.Mc)??vs[0];if(page==0)ShowPage(0);
+                    }catch(Exception ex){Notice(ex.Message);}
+                };w.RunWorkerAsync();
+            };
         }
-        void Remember(){Catalog.Save(prefs,String.Join("\n",new[]{v.Mc,profile.ToString(),ram.ToString(),shader})+"\n");}
+        void Remember(){Catalog.Save(prefs,String.Join("\n",new[]{v.Mc,profile.ToString(),ram.ToString(),shader,Social.Key,Social.KeepIris?"keep":"reset"})+"\n");}
         void Notice(string s){status.Text=s;try{File.AppendAllText(logPath,DateTime.Now.ToString("s")+" "+s+Environment.NewLine,Catalog.Utf8);}catch(IOException){}}
-        void Error(Exception e){Notice(e.Message);MessageBox.Show(e.Message+"\n\nEn Ajustes puedes abrir el registro y elegir Prism manualmente.","UltraFPS",MessageBoxButtons.OK,MessageBoxIcon.Warning);}
+        void Error(Exception e){Notice(e.Message);MessageBox.Show(e.Message+"\n\nEn Ajustes puedes abrir el registro y elegir Prism manualmente.","JJFOOX",MessageBoxButtons.OK,MessageBoxIcon.Warning);}
         void Guard(Action a){try{a();}catch(Exception e){Error(e);}}
         void Run(Func<Action<string>,object> work,Action<object> done){
             if(busy)return;busy=true;body.Enabled=false;foreach(var t in tabs)t.Enabled=false;bar.Style=ProgressBarStyle.Marquee;
@@ -527,9 +584,9 @@ namespace UltraFPSClient {
         void ShowPage(int index){
             if(busy)return;page=index;body.SuspendLayout();
             while(body.Controls.Count>0)body.Controls[0].Dispose();
-            for(int i=0;i<4;i++){tabs[i].BackColor=i==page?tile:bg;tabs[i].ForeColor=i==page?mint:sub;}
+            for(int i=0;i<5;i++){tabs[i].BackColor=i==page?tile:bg;tabs[i].ForeColor=i==page?mint:sub;}
             bar.Value=0;status.Text="";
-            if(page==0)Home();else if(page==3)SettingsPage();else LibraryPage(page==2);
+            if(page==0)Home();else if(page==4)SocialPage();else if(page==3)SettingsPage();else LibraryPage(page==2);
             body.ResumeLayout();
         }
         void Home(){
@@ -538,8 +595,8 @@ namespace UltraFPSClient {
             var version=Choice(0,241,316,GameVersion.All.Select(x=>x.ToString()).ToArray(),Array.IndexOf(GameVersion.All,v));
             var keys=builtins.Concat(Extras.Local(v,true)).ToArray();
             var sh=Choice(340,241,468,names.Concat(Extras.Local(v,true)).ToArray(),Array.IndexOf(keys,shader));
-            version.SelectedIndexChanged+=(s,e)=>{v=GameVersion.All[version.SelectedIndex];if(!builtins.Contains(shader))shader="";Remember();BeginInvoke(new Action(()=>ShowPage(0)));};
-            sh.SelectedIndexChanged+=(s,e)=>{shader=keys[sh.SelectedIndex];Remember();status.Text=shader==""?"Shaders desactivados para priorizar FPS.":"Los shaders pueden reducir los FPS.";};
+            version.SelectedIndexChanged+=(s,e)=>{v=GameVersion.All[version.SelectedIndex];if(!builtins.Contains(shader))shader="";Social.KeepIris=shader=="keep";Remember();BeginInvoke(new Action(()=>ShowPage(0)));};
+            sh.SelectedIndexChanged+=(s,e)=>{shader=keys[sh.SelectedIndex];Social.KeepIris=shader=="keep";Remember();status.Text=shader==""?"Shaders desactivados para priorizar FPS.":"Los shaders pueden reducir los FPS.";};
             LabelAt(body,Profile.All[profile].Name+"   ·   "+ram+" MB   ·   Java "+v.Java,0,302,460,34,14,true);
             LabelAt(body,v.Description,0,344,475,36,10,false);
             Btn(body,"JUGAR",495,300,313,77,true,()=>Launch(false));
@@ -548,8 +605,22 @@ namespace UltraFPSClient {
         void Launch(bool repair){
             if(Engine.Running()||Engine.GameRunning()){Notice("Cierra Prism y Minecraft antes de preparar la instancia.");return;}
             if(Engine.Find()==null&&MessageBox.Show("¿Descargar Prism Launcher portable oficial y usarlo para iniciar Minecraft? Se verificará el SHA-256 publicado en GitHub.","Primer inicio",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
+            string privacy=Path.Combine(Installer.Home,"discord-confirmed.txt");
+            if(Social.Discord&&!File.Exists(privacy)){
+                if(MessageBox.Show("¿Mostrar tu actividad de Minecraft en Discord? Según la configuración del mod, puede incluir detalles de la partida. Puedes cambiarlo en Estilo y Discord.","Discord Rich Presence",MessageBoxButtons.YesNo)==DialogResult.Yes)
+                    File.WriteAllText(privacy,"yes");
+                else Social.Discord=false;
+            }
             Remember();Notice("Preparando "+v.Mc+"…");
-            Run(log=>{var exe=Engine.Ensure(log);Installer.Prepare(v,Profile.All[profile],ram,shader,repair,log);return exe;},o=>{
+            Run(log=>{var exe=Engine.Ensure(log);Installer.Prepare(v,Profile.All[profile],ram,shader=="keep"?"":shader,repair,log);return exe;},o=>{
+                var report=Catalog.Read(Path.Combine(Installer.Instance(v),"jjfoox-v3.json"));
+                var omitted=Catalog.Arr(Catalog.Val(report,"omitted")).Select(x=>Convert.ToString(x).Split(':')[0]).ToArray();
+                string marker=Path.Combine(Installer.Instance(v),"seen.txt");
+                string sig=Social.Key+String.Join(",",omitted);
+                if(omitted.Length>0&&(!File.Exists(marker)||File.ReadAllText(marker)!=sig)){
+                    if(MessageBox.Show("Sin instalar para "+v.Mc+" por disponibilidad, conexión o conflicto:\n"+String.Join(", ",omitted)+"\n\n¿Jugar con los demás componentes?","JJFOOX",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
+                    File.WriteAllText(marker,sig);
+                }
                 Engine.Start((string)o,v.InstanceId);Close();
             });
         }
@@ -562,7 +633,7 @@ namespace UltraFPSClient {
             var download=Btn(body,isShader?"Descargar y elegir":"Descargar textura",482,304,326,48,true,()=>{
                 Hit hit=results.SelectedItem as Hit;if(hit==null)return;
                 Run(log=>Extras.Fetch(v,isShader,hit,log),o=>{
-                    if(isShader){shader=(string)o;Remember();}
+                    if(isShader){shader=(string)o;Social.KeepIris=false;Remember();}
                     Notice(isShader?"Shader elegido. Pulsa Jugar para usarlo.":"Descarga lista. Al jugar, actívala en Opciones > Paquetes de recursos.");
                 });
             });download.Enabled=false;
@@ -575,6 +646,35 @@ namespace UltraFPSClient {
             Btn(body,"Abrir descargas",482,358,326,32,false,()=>{string d=Path.Combine(Extras.Base(v),Extras.Folder(isShader));Directory.CreateDirectory(d);Process.Start("explorer.exe","\""+d+"\"");});
             search();
         }
+        void SocialPage(){
+            LabelAt(body,"Estilo y Discord    /    "+v.Mc,0,0,798,45,18,true);
+            string[] features={"Mostrar actividad en Discord","Cosméticos y capas","Emotes"};
+            string[] hints={"Phase’s Rich Presence · Abre Discord en tu PC y permite compartir tu actividad.",
+                "Cosmetica, Wavey Capes y 3D Skin Layers · Se configuran dentro del juego.",
+                "Emotecraft · Pulsa B en el juego. Para compartir gestos, el servidor debe admitirlos."};
+            bool[] flags={Social.Discord,Social.Cosmetics,Social.Emotes};
+            for(int i=0;i<3;i++){
+                int ix=i;
+                var c=new CheckBox{Text=features[i],Checked=flags[i],Bounds=new Rectangle(0,55+79*i,790,30),ForeColor=mint,Font=new Font("Segoe UI",12,FontStyle.Bold)};
+                body.Controls.Add(c);LabelAt(body,hints[i],22,88+79*i,780,40,10,false);
+                c.CheckedChanged+=(sender,args)=>{if(ix==0)Social.Discord=c.Checked;else if(ix==1)Social.Cosmetics=c.Checked;else Social.Emotes=c.Checked;Remember();Notice("Cambios guardados. Se aplican al volver a jugar.");};
+            }
+            Btn(body,"Comprobar compatibilidad",0,309,316,54,true,()=>{
+                Run(log=>{
+                    var missing=new List<string>();var found=new List<string>();
+                    foreach(var m in Catalog.Specs(v)){
+                        log("Consultando "+m.Name+"…");
+                        try{Catalog.Latest(m.Slug,v.Mc,"fabric");found.Add(m.Name);}catch(Exception e){missing.Add(m.Name+" · "+e.Message);}
+                    }
+                    return "Con versión publicada para "+v.Mc+"\n"+String.Join(", ",found)+"\n\nSin confirmar\n"+(missing.Count==0?"Ninguno":String.Join("\n",missing));
+                },o=>{Notice("Consulta completa. La instalación comprueba dependencias.");MessageBox.Show((string)o,"Compatibilidad en Modrinth");});
+            });
+            Btn(body,"Ver mods instalados",328,309,265,54,false,()=>{
+                if(!Installer.HasReceipt(v)){Notice("Juega por primera vez para crear la instancia.");return;}
+                Process.Start("explorer.exe","\""+Path.Combine(Installer.Game(v),"mods")+"\"");
+            });
+            status.Text="Los extras se instalan si existe una versión compatible. Discord puede mostrar detalles de tu partida.";
+        }
         void SettingsPage(){
             LabelAt(body,"Ajustes de juego",0,0,755,42,19,true);
             LabelAt(body,"Gráficos",0,64,350,27,11,true);LabelAt(body,"RAM máxima (MB)",416,64,370,27,11,true);
@@ -585,7 +685,7 @@ namespace UltraFPSClient {
             Btn(body,"Abrir Prism",0,217,256,46,false,()=>Run(log=>Engine.Ensure(log),o=>Engine.Start((string)o,"")));
             Btn(body,"Elegir Prism.exe",275,217,256,46,false,()=>{using(var d=new OpenFileDialog{Filter="Prism Launcher|prismlauncher.exe"})if(d.ShowDialog()==DialogResult.OK){Engine.Save(d.FileName);Notice("Prism seleccionado.");}});
             Btn(body,"Sitio oficial de Prism",550,217,258,46,false,()=>Process.Start("https://prismlauncher.org/download/windows/"));
-            Btn(body,"Ver registro",0,279,256,46,false,()=>{Notice("Registro de UltraFPS 3");Process.Start("notepad.exe","\""+logPath+"\"");});
+            Btn(body,"Ver registro",0,279,256,46,false,()=>{Notice("Registro de JJFOOX 3");Process.Start("notepad.exe","\""+logPath+"\"");});
             Btn(body,"Archivos del cliente",275,279,256,46,false,()=>Process.Start("explorer.exe","\""+Installer.Home+"\""));
             Btn(body,"Reparar y jugar",550,279,258,46,false,()=>Launch(true));
             LabelAt(body,"La reparación guarda una copia de los mods y shaders anteriores. Conserva tus mundos.",0,348,800,40,10,false);
