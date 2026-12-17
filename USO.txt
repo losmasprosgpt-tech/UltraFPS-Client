@@ -24,6 +24,13 @@ Windows x64 · Minecraft Java Edition
    Los cosméticos se gestionan dentro de los mods. Cosmetica puede requerir
    su propia cuenta. En Emotecraft abre la rueda con B. Para que otros
    vean los gestos, su cliente y el servidor deben ser compatibles.
+   C: mantén para hacer zoom (Zoomify).
+   Alt izquierdo: mantén para mirar alrededor (Freelook).
+   B: abre la rueda de emotes. En Estilo y Discord > Carpeta de emotes
+   puedes añadir gestos personalizados. Emotecraft puede usar una beta
+   si no hay versión estable. Los atajos se cambian en Opciones > Controles.
+   Consulta las reglas del servidor antes de utilizar la cámara libre.
+   Los extras requieren versiones publicadas y compatibles con tu juego.
 
 Si falta algún mod, revisa el aviso al jugar. Ajustes > Reparar y jugar
 repite la búsqueda. Cierra el juego y Prism antes de reparar.

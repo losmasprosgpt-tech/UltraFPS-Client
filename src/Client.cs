@@ -115,6 +115,9 @@ namespace JJFOOXClient {
                 new ModSpec("Reese's Sodium Options","reeses-sodium-options",null,false),
                 new ModSpec("Mod Menu","modmenu",null,false)
             };
+            list.Add(new ModSpec("Zoomify (C)","zoomify",null,false));
+            // These two client-side perspective mods use Left Alt by default.
+            list.Add(new ModSpec("Vista 360 (Alt izquierdo)",CameraProject(v),null,false));
             if(Social.Discord)list.Add(new ModSpec("Discord","25psa7hI",null,false));
             if(Social.Cosmetics){
                 list.Add(new ModSpec("Cosmetica","cosmetica",null,false));
@@ -123,6 +126,13 @@ namespace JJFOOXClient {
             }
             if(Social.Emotes)list.Add(new ModSpec("Emotecraft","emotecraft",null,false));
             return list.ToArray();
+        }
+        internal static string CameraProject(GameVersion v){
+            return v.Mc.StartsWith("1.",StringComparison.Ordinal)?"freelookperspective":"freelook-unsense";
+        }
+        internal static bool PermittedRelease(string project,string channel){
+            // Emotecraft publishes beta builds for 1.21.11. Prefer stable and avoid alphas.
+            return channel=="release"||((project=="emotecraft"||project=="pZ2wrerK")&&channel=="beta");
         }
         sealed class Resolver{
             readonly GameVersion v;
@@ -166,11 +176,12 @@ namespace JJFOOXClient {
         }
         static IEnumerable<Dictionary<string,object>> Releases(string project,string mc,string loader){
             Id(project);string url=Api+"/project/"+project+"/version?loaders="+Uri.EscapeDataString("[\""+loader+"\"]")+"&game_versions="+Uri.EscapeDataString("[\""+mc+"\"]");
-            return Arr(Get(url)).Select(Obj).Where(x=>S(x,"version_type")=="release"&&Has(Val(x,"game_versions"),mc)&&Has(Val(x,"loaders"),loader)).OrderByDescending(x=>S(x,"date_published"));
+            return Arr(Get(url)).Select(Obj).Where(x=>PermittedRelease(project,S(x,"version_type"))&&Has(Val(x,"game_versions"),mc)&&Has(Val(x,"loaders"),loader))
+                .OrderByDescending(x=>S(x,"version_type")=="release").ThenByDescending(x=>S(x,"date_published"));
         }
         public static Dictionary<string,object> Latest(string project,string mc,string loader){
             var r=Releases(project,mc,loader).FirstOrDefault();
-            if(r==null)throw new InvalidDataException("No hay release "+loader+" "+mc+" de "+project);
+            if(r==null)throw new InvalidDataException("No hay versión admitida "+loader+" "+mc+" de "+project);
             return r;
         }
         public static Dictionary<string,object> Asset(Dictionary<string,object> version,string folder,string extension){
@@ -237,6 +248,8 @@ namespace JJFOOXClient {
                     resolver.Check();CheckNames(resolver.Chosen.Values.Select(x=>Asset(x,"mods",".jar")).ToList());}
                 catch(Exception e){resolver.Chosen=backup;if(m.Required)throw new InvalidOperationException("No se pudo preparar "+m.Name+": "+e.Message,e);omitted.Add(m.Name+": "+e.Message);log("Opcional omitido: "+m.Name);}
             }
+            foreach(var chosen in resolver.Chosen.Values.Where(x=>S(x,"version_type")!="release"))
+                log("Versión preliminar: "+S(chosen,"name")+" ("+S(chosen,"version_type")+")");
             var result=resolver.Chosen.Values.Select(x=>Asset(x,"mods",".jar")).ToList();
             foreach(string slug in new[]{"makeup-ultra-fast-shaders","complementary-reimagined"}){
                 log("Buscando shader "+slug+"...");
@@ -312,7 +325,7 @@ namespace JJFOOXClient {
         static bool Validate(GameVersion v,Action<string> log){
             try{
                 if(!HasReceipt(v))return false;var doc=Catalog.Read(Receipt(v));
-                if(Catalog.S(doc,"features")!=Social.Key||Catalog.S(doc,"minecraft")!=v.Mc||Catalog.S(doc,"schema")!=(v.Mc=="1.21.11"?"5":"4")||Catalog.Arr(Catalog.Val(doc,"files")).Length<1)return false;
+                if(Catalog.S(doc,"features")!=Social.Key||Catalog.S(doc,"minecraft")!=v.Mc||Catalog.S(doc,"schema")!="6"||Catalog.Arr(Catalog.Val(doc,"files")).Length<1)return false;
                 if(!HasGraphicsStack(Catalog.Arr(Catalog.Val(doc,"files")).Select(Catalog.Obj)))return false;
                 foreach(object a in Catalog.Arr(Catalog.Val(doc,"files"))){var m=Catalog.Obj(a);if(!Valid(Catalog.SafePath(Game(v),Catalog.S(m,"path")),m))return false;}
                 return true;
@@ -340,7 +353,7 @@ namespace JJFOOXClient {
                         }
                         File.WriteAllText(Path.Combine(stage,"mmc-pack.json"),PackJson(v,loader),Catalog.Utf8);
                         Catalog.Merge(Path.Combine(stage,"instance.cfg"),profile.Instance(v,ram),'=');
-                        File.WriteAllText(Path.Combine(stage,"jjfoox-v3.json"),Catalog.Serialize(new{schema=(v.Mc=="1.21.11"?5:4),features=Social.Key,minecraft=v.Mc,fabric=loader,files=files,shaders=shaders,omitted=omitted}),Catalog.Utf8);
+                        File.WriteAllText(Path.Combine(stage,"jjfoox-v3.json"),Catalog.Serialize(new{schema=6,features=Social.Key,minecraft=v.Mc,fabric=loader,files=files,shaders=shaders,omitted=omitted}),Catalog.Utf8);
                         if(!Directory.Exists(dest))Directory.Move(stage,dest);
                         else{
                             // Preserve all world saves, settings and user data. Back up old mod folders.
@@ -385,7 +398,19 @@ namespace JJFOOXClient {
                 Extras.Sync(v);
                 if(chosen!=""&&!File.Exists(Path.Combine(Game(v),"shaderpacks",chosen)))throw new IOException("Vuelve a descargar el shader o elige Sin shaders.");
                 Apply(v,profile,ram,chosen);
+                if(Catalog.Arr(Catalog.Val(receipt,"files")).Select(Catalog.Obj).Any(x=>Catalog.S(x,"project")=="w7ThoJFB"&&Catalog.S(x,"path").StartsWith("mods/")))
+                    ConfigureZoomKey(Game(v));
             }
+        }
+        static void ConfigureZoomKey(string gd){
+            string options=Path.Combine(gd,"options.txt"), marker=Path.Combine(gd,"jjfoox-controls-v1.txt");
+            if(File.Exists(marker))return;
+            const string toolbar="key_key.saveToolbarActivator";
+            var current=File.Exists(options)?File.ReadAllLines(options).LastOrDefault(x=>x.StartsWith(toolbar+":",StringComparison.Ordinal)):null;
+            // Free the vanilla Creative save-toolbar C binding. Preserve all other user bindings.
+            if(current==null||current==toolbar+":key.keyboard.c")
+                Catalog.Merge(options,new Dictionary<string,string>{{toolbar,"key.keyboard.unknown"}},':');
+            Catalog.Save(marker,"Zoomify: configuración inicial de C"+Environment.NewLine);
         }
         static void Apply(GameVersion v,Profile profile,int ram,string shaderFile){
             string gd=Game(v);Directory.CreateDirectory(Path.Combine(gd,"config"));
@@ -402,6 +427,14 @@ namespace JJFOOXClient {
             Catalog.Merge(path,settings,'=');
         }
         public static void SelfTest(){
+            if(Catalog.CameraProject(new GameVersion("1.21.11"))!="freelookperspective"||
+               Catalog.CameraProject(new GameVersion("26.2"))!="freelook-unsense"||
+               !Catalog.PermittedRelease("emotecraft","beta")||
+               !Catalog.PermittedRelease("pZ2wrerK","beta")||
+               Catalog.PermittedRelease("emotecraft","alpha")||
+               Catalog.PermittedRelease("sodium","beta")||
+               !Catalog.PermittedRelease("zoomify","release"))
+                throw new Exception("Error en la selección de controles y emotes.");
             const string installed="0.8.14+mc1.21.11";
             if(Catalog.AcceptsSodium("0.8.15+mc1.21.11",installed)||
                Catalog.AcceptsSodium("=0.8.15",installed)||
@@ -427,6 +460,26 @@ namespace JJFOOXClient {
                 if(!File.ReadAllText(irisPath).Contains("enableShaders=false"))throw new Exception("No se pudo apagar Iris");
                 string cfg=Path.Combine(temp,"options.txt");File.WriteAllText(cfg,"lang:es_mx\nrenderDistance:12\n");
                 Catalog.Merge(cfg,Profile.All[0].Options(false),':');if(!File.ReadAllText(cfg).Contains("renderDistance:4"))throw new Exception("Preset incorrecto.");
+                string controls=Path.Combine(temp,"controls");Directory.CreateDirectory(controls);
+                string keyfile=Path.Combine(controls,"options.txt");
+                File.WriteAllText(keyfile,"lang:es_mx\nkey_key.saveToolbarActivator:key.keyboard.c\nkey_key.jump:key.keyboard.space\n");
+                ConfigureZoomKey(controls);
+                if(!File.ReadAllText(keyfile).Contains("key_key.saveToolbarActivator:key.keyboard.unknown")||
+                   !File.ReadAllText(keyfile).Contains("key_key.jump:key.keyboard.space"))
+                    throw new Exception("No se respetaron los controles existentes.");
+                File.WriteAllText(keyfile,"key_key.saveToolbarActivator:key.keyboard.k\n");
+                ConfigureZoomKey(controls);
+                if(!File.ReadAllText(keyfile).Contains("key_key.saveToolbarActivator:key.keyboard.k"))
+                    throw new Exception("Los controles se sobrescribieron en otro inicio.");
+                string custom=Path.Combine(temp,"custom");Directory.CreateDirectory(custom);
+                File.WriteAllText(Path.Combine(custom,"options.txt"),"key_key.saveToolbarActivator:key.keyboard.k\n");
+                ConfigureZoomKey(custom);
+                if(!File.ReadAllText(Path.Combine(custom,"options.txt")).Contains("key_key.saveToolbarActivator:key.keyboard.k"))
+                    throw new Exception("Se eliminó un atajo personalizado.");
+                var controlsMods=Catalog.Specs(new GameVersion("1.21.11"));
+                if(!controlsMods.Any(x=>x.Slug=="zoomify")||!controlsMods.Any(x=>x.Slug=="freelookperspective")||
+                   !controlsMods.Any(x=>x.Slug=="emotecraft"))
+                    throw new Exception("Faltan los módulos de controles por defecto.");
                 string result=Path.Combine(temp,"hash.txt");File.WriteAllText(result,"test",Catalog.Utf8);
                 if(Catalog.Sha(result,true)!="9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08")throw new Exception("SHA-256 incorrecto.");
                 bool blocked=false;try{Catalog.SafePath(temp,"../escape");}catch(InvalidDataException){blocked=true;}if(!blocked)throw new Exception("Ruta no bloqueada");
@@ -613,7 +666,7 @@ namespace JJFOOXClient {
         }
         public Launcher(){
             Directory.CreateDirectory(Installer.Home);
-            Text="JJFOOX FPS SUPER PLUS - ClientMC  |  Iris";Font=new Font("Segoe UI",10);BackColor=bg;ForeColor=Color.White;ClientSize=new Size(856,540);
+            Text="JJFOOX FPS SUPER PLUS - ClientMC  |  Controles";Font=new Font("Segoe UI",10);BackColor=bg;ForeColor=Color.White;ClientSize=new Size(856,540);
             StartPosition=FormStartPosition.CenterScreen;FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;
             AutoScaleMode=AutoScaleMode.Dpi;
             string saved=Path.Combine(Installer.Home,"versions.json");
@@ -741,7 +794,7 @@ namespace JJFOOXClient {
             string[] features={"Mostrar actividad en Discord","Cosméticos y capas","Emotes"};
             string[] hints={"Phase’s Rich Presence · Abre Discord en tu PC y permite compartir tu actividad.",
                 "Cosmetica, Wavey Capes y 3D Skin Layers · Se configuran dentro del juego.",
-                "Emotecraft · Pulsa B en el juego. Para compartir gestos, el servidor debe admitirlos."};
+                "Emotecraft · Pulsa B en el juego. Si falta una versión estable, se admite una beta."};
             bool[] flags={Social.Discord,Social.Cosmetics,Social.Emotes};
             for(int i=0;i<3;i++){
                 int ix=i;
@@ -754,7 +807,7 @@ namespace JJFOOXClient {
                     var missing=new List<string>();var found=new List<string>();
                     foreach(var m in Catalog.Specs(v)){
                         log("Consultando "+m.Name+"…");
-                        try{Catalog.Latest(m.Slug,v.Mc,"fabric");found.Add(m.Name);}catch(Exception e){missing.Add(m.Name+" · "+e.Message);}
+                        try{var release=Catalog.Latest(m.Slug,v.Mc,"fabric");found.Add(m.Name+(Catalog.S(release,"version_type")=="beta"?" (beta)":""));}catch(Exception e){missing.Add(m.Name+" · "+e.Message);}
                     }
                     return "Con versión publicada para "+v.Mc+"\n"+String.Join(", ",found)+"\n\nSin confirmar\n"+(missing.Count==0?"Ninguno":String.Join("\n",missing));
                 },o=>{Notice("Consulta completa. La instalación comprueba dependencias.");MessageBox.Show((string)o,"Compatibilidad en Modrinth");});
@@ -763,7 +816,13 @@ namespace JJFOOXClient {
                 if(!Installer.HasReceipt(v)){Notice("Juega por primera vez para crear la instancia.");return;}
                 Process.Start("explorer.exe","\""+Path.Combine(Installer.Game(v),"mods")+"\"");
             });
-            status.Text="Los extras se instalan si existe una versión compatible. Discord puede mostrar detalles de tu partida.";
+            Btn(body,"Carpeta de emotes",605,309,203,54,false,()=>{
+                if(!Installer.HasReceipt(v)){Notice("Juega por primera vez para crear la instancia.");return;}
+                string folder=Path.Combine(Installer.Game(v),"emotes");Directory.CreateDirectory(folder);
+                Process.Start("explorer.exe","\""+folder+"\"");
+            });
+            LabelAt(body,"C: zoom   •   Alt izquierdo: vista 360°   •   B: emotes",0,369,808,23,11,true);
+            status.Text="Los extras se instalan según la versión. Respeta las reglas del servidor.";
         }
         void SettingsPage(){
             LabelAt(body,"Ajustes de juego",0,0,755,42,19,true);

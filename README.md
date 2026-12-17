@@ -1,5 +1,21 @@
 # JJFOOX FPS SUPER PLUS - ClientMC
 
+## Actualización de controles
+
+Los controles nuevos se instalan automáticamente al pulsar **JUGAR** o **Ajustes → Reparar y jugar**, si hay versiones compatibles. Conservamos la reparación de Sodium del paquete anterior y los mundos.
+
+| Tecla por defecto | Función | Mod |
+| --- | --- | --- |
+| C (mantener) | Zoom | [Zoomify](https://modrinth.com/mod/zoomify) |
+| Alt izquierdo (mantener) | Mirar alrededor sin girar el personaje | [FreeLook(Perspective)](https://modrinth.com/mod/freelookperspective) para 1.21.11; [Freelook](https://modrinth.com/mod/freelook-unsense) para 26.x cuando esté publicado |
+| B | Rueda de emotes | [Emotecraft](https://modrinth.com/mod/emotecraft) |
+
+Zoomify requiere liberar el atajo de guardar barra creativa si usa C por defecto. El cliente lo hace una vez al instalar Zoomify; puede reasignarse en Opciones → Controles. Los demás atajos y las modificaciones posteriores se conservan. Si hay otros conflictos de teclas, cámbialos desde el juego.
+
+Emotecraft se activa de inicio en Estilo y Discord. Si el proyecto no tiene una versión estable, puede instalar una beta compatible (no alpha). El botón **Carpeta de emotes** permite copiar gestos personalizados una vez instalada la instancia. Los gestos compartidos dependen de la compatibilidad del servidor y del cliente. Consulta las reglas del servidor antes de usar la cámara libre.
+
+Los proyectos se filtran por versión exacta y Fabric; si no hay publicación admitida o falla una dependencia, se avisa y se omite el extra. La cámara para 26.4 y versiones superiores no está garantizada. Los controles se basan en los valores predeterminados publicados por los mods, no en un mod propio.
+
 ## Actualización de Iris
 
 Selecciona **Elegir en Iris · Conservar mi selección**. Es el valor inicial al abrir el launcher. **Abrir carpeta de Iris** abre shaderpacks de la versión elegida, incluso antes de la primera instalación. Allí puedes copiar ZIP sin extraer. La pestaña Shaders también guarda los paquetes en esa carpeta. Elige el paquete en el menú de shaders de Iris dentro de Gráficos y aplica los cambios. La posición del botón la determina el mod.
