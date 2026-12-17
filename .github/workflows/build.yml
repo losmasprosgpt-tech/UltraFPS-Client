@@ -1,0 +1,27 @@
+
+name: Compilar UltraFPS Client
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2022
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: microsoft/setup-msbuild@v3
+
+      - name: Compilar cliente
+        run: msbuild src/UltraFPSClient.csproj /p:Configuration=Release
+
+      - name: Guardar ejecutable
+        uses: actions/upload-artifact@v6
+        with:
+          name: UltraFPS-Client-Windows
+          path: src/bin/Release/
