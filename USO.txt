@@ -1,0 +1,24 @@
+ULTRAFPS CLIENT 2.0 - WINDOWS
+============================
+
+1. Si descargaste el ejecutable de GitHub Actions, extrae el ZIP del
+   artefacto y abre UltraFPSClient.exe.
+   Si descargaste el codigo fuente, abre ABRIR_CLIENTE.cmd para compilar.
+2. Pulsa "1 MOTOR PRISM" e instala Prism Launcher oficial si no lo tienes.
+   https://prismlauncher.org/download/windows/
+   Si no aparece detectado, elige prismlauncher.exe con el boton correspondiente.
+3. Selecciona TURBO FPS y 2048 MB (para tu equipo de unos 8 GB de RAM).
+   Pulsa "2 CREAR MODPACK".
+4. Pulsa "3 IMPORTAR". Completa el asistente de Prism, confirma la
+   importacion, habilita Java automatico e inicia sesion con tu cuenta
+   Microsoft con acceso a Minecraft Java.
+5. Cuando Prism termine, cierralo. Vuelve a UltraFPS, pulsa Actualizar y JUGAR.
+   La primera vez se descargan Java 17 y Minecraft.
+6. Dentro del juego pulsa F3 para comprobar FPS. Iris esta disponible;
+   los shaders se mantienen apagados al aplicar el preset de rendimiento.
+
+Los perfiles y modpack se guardan bajo %LOCALAPPDATA%\UltraFPSClient.
+No se borran mundos de otras instalaciones y no se guardan tokens en
+el repositorio. Si algo falla, abre Ver registro y comparte el error.
+Este cliente usa el motor externo Prism Launcher y no sustituye la
+licencia de Minecraft Java. Los FPS dependen del equipo.
